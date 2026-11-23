@@ -2,6 +2,7 @@
 <html lang="ta">
 <head>
 <meta charset="utf-8">
+<link rel="canonical" href="https://kattralsiragugal.co.in/">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta property="og:type" content="website">
@@ -676,6 +677,21 @@ html body:not(#b3d) .hmenu .hm-i.hm-f.hm-w:hover,html body:not(#b3d) .hmenu .hm-
 <main id="app"></main>
 <div id="adBar" aria-label="Advertisement"></div>
 </div>
+<section id="guides" aria-label="வழிகாட்டிக் கட்டுரைகள்" style="max-width:1180px;margin:16px auto;padding:12px 16px;background:#fff;border:2px solid #14213d;border-radius:12px">
+<h2 style="font-size:20px;margin:0 0 6px">ஆசிரியர்களுக்கும் மாணவர்களுக்கும் வழிகாட்டிகள்</h2>
+<p style="margin:0 0 8px">கற்றல் சிறகுகள் தளத்தில் பள்ளி ஆசிரியர்களுக்கும் போட்டித் தேர்வு மாணவர்களுக்கும் உதவும் வழிகாட்டிக் கட்டுரைகளைப் படியுங்கள்.</p>
+<ul style="margin:0;padding-left:20px;line-height:1.9">
+<li><a href="/morning-prayer/">பள்ளிக் காலைப் பிரார்த்தனை – செயல்பாடுகளும் வழிகாட்டியும்</a></li>
+<li><a href="/lesson-plan/">பாடக்குறிப்பு எழுதுவது எப்படி? – ஆசிரியர்களுக்கான வழிகாட்டி</a></li>
+<li><a href="/tnpsc/">TNPSC தேர்வுக்குத் தயாராவது எப்படி? – தொடக்க வழிகாட்டி</a></li>
+<li><a href="/tnpsc-tamil-tips/">TNPSC பொதுத் தமிழ் தயாரிப்புக் குறிப்புகள்</a></li>
+<li><a href="/sample-forms/">மாதிரிக் கடிதங்கள் எழுதும் முறை</a></li>
+<li><a href="/thirukkural-for-students/">மாணவர்களுக்குத் திருக்குறள் – வாழ்க்கைக்கான நான்கு பாடங்கள்</a></li>
+<li><a href="/study-habits/">மாணவர்களுக்கான படிப்புப் பழக்கங்களும் தேர்வுக்கான தயாரிப்பும்</a></li>
+<li><a href="/classroom-activities/">தமிழ் கற்பிக்கும் வகுப்பறைச் செயல்பாடுகள் – ஆசிரியர்களுக்கான யோசனைகள்</a></li>
+</ul>
+<p style="margin:10px 0 0;font-size:15px"><a href="/about/">எங்களைப் பற்றி</a> | <a href="/contact/">தொடர்புக்கு</a> | <a href="/privacy/">தனியுரிமைக் கொள்கை</a></p>
+</section>
 <footer id="ft"></footer>
 <div id="modal" onclick="closeM()"><div onclick="event.stopPropagation()"><button class="x" onclick="closeM()" aria-label="Close">✕</button><span id="mc"></span></div></div>
 <dialog id="up"><form onsubmit="return doUpload(event)"><h3 id="uph">Add</h3>
@@ -1092,7 +1108,7 @@ async function go(p){sayStop();if(cur[0]==='att'&&p[0]!=='att')FA.stop();cur=p;r
 const AD_CLIENT='ca-pub-7319133066983795',AD_SLOT='8118613765'; /* <- replace with your AdSense publisher ID and ad-unit slot ID */
 let adInit=false;
 /* விளம்பரம்: உள்ளடக்கம் உள்ள பக்கங்களில் மட்டும் (Morning page / கோப்புகள் உள்ள folder). Home, Login, About, Contact, Privacy, Terms, Upload மற்றும் காலிப் பக்கங்களில் இல்லை (Demo காணொளிப் பக்கத்தில் காணொளி இருந்தால் மட்டும் உண்டு) */
-function adPage(){const s=cur[0];if(!s||s==='home'||['about','contact','privacy','terms','upl'].includes(s))return false;
+const ADS_ON_APP=false;/* true செய்தால் மட்டுமே இந்த app திரைகளில் விளம்பரம் வரும் */ function adPage(){if(!ADS_ON_APP)return false;const s=cur[0];if(!s||s==='home'||['about','contact','privacy','terms','upl'].includes(s))return false;
  if(s==='morning')return true;
  try{return((db.items||{})[cur.join('/')]||[]).some(it=>it&&!it.pend)}catch(e){return false}}
 function adSync(){
