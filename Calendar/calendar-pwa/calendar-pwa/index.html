@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700;800&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Serif+Tamil:wght@500;700;800&family=Mukta+Malar:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700;800&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Serif+Tamil:wght@500;700;800&family=Mukta+Malar:wght@500;700;800&family=Caveat:wght@500;700&family=Caveat+Brush&family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 @page{size:A4 landscape;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -340,6 +340,42 @@ u.b1,u.b2,u.b3,.bg2 u{text-decoration:none;font-size:2mm;font-weight:700;color:#
 .pm.L-side .lc .lg{width:100%;white-space:normal}
 .pm.L-side .lc .lg span{white-space:normal;display:inline-block;margin-right:2.5mm}
 .pm.L-side .lc .ft>span:last-child{max-width:100%}
+
+/* ===== முதல் பக்கம்: படம் போன்ற "poster" ஆண்டு நாட்காட்டி (12 மாதம் + ஒவ்வொன்றுக்கும் படம்) ===== */
+.psr{padding:4mm 7mm 3mm;display:flex;flex-direction:column;background:radial-gradient(ellipse 55% 38% at 10% 6%,#f1dcbc99,transparent 70%),radial-gradient(ellipse 50% 40% at 92% 96%,#efd6b799,transparent 70%),radial-gradient(ellipse 40% 30% at 68% 42%,#ffffff66,transparent 70%),#f8eee0;color:#3a2e27}
+.psr::before{opacity:1;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 .42  0 0 0 0 .32  0 0 0 0 .22  0 0 0 .10 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.psr>*{position:relative;z-index:1}
+.ps-hd{height:25mm;display:flex;justify-content:center;align-items:flex-end;flex:none}
+.ps-tt{position:relative;display:inline-block;padding:0 6mm}
+.ps-yr{font:700 23mm/1 "Caveat Brush","Caveat",cursive;color:#2b2420;letter-spacing:.6mm;position:relative;z-index:1}
+.ps-ul{position:absolute;left:0;right:0;bottom:2.2mm;height:3.4mm;border-radius:2mm;background:linear-gradient(90deg,transparent,#b6c7a0 10%,#c3d2ae 90%,transparent);opacity:.75;transform:rotate(-.5deg)}
+.ps-dc{position:absolute;pointer-events:none;z-index:0}
+.ps-dc svg{display:block;width:100%;height:auto;overflow:visible}
+.ps-dl{left:2mm;top:-3.5mm;width:62mm}.ps-dr{right:2mm;top:-3.5mm;width:62mm}.ps-dr svg{transform:scaleX(-1)}
+.ps-pl{left:68mm;top:1mm;width:28mm}.ps-st{right:72mm;top:10mm;width:7mm}
+.ps-gr{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,minmax(0,1fr))}
+.ps-c{display:grid;grid-template-columns:31.5mm 1fr;column-gap:.8mm;padding:1.5mm 1.5mm 0 3mm;min-height:0;position:relative}
+.ps-cal{min-width:0;position:relative;z-index:2}
+.ps-mh{display:flex;align-items:baseline;gap:1.6mm;white-space:nowrap;line-height:1.05;height:8mm}
+.ps-mh b{font:600 4.4mm/1 "Lora",Georgia,serif;color:#3a2e27}
+.ps-mn{font:700 7.2mm/1 "Caveat","Baloo Thambi 2","Noto Sans Tamil",cursive;color:#2f2621}
+.ps-mn.nl{font-size:5.4mm;font-weight:700}
+.ps-me{font:italic 500 2.5mm/1.2 "Lora",Georgia,serif;color:#8a6a4a;margin:-.6mm 0 .4mm}
+.ps-rm{font:700 2.7mm/1.2 var(--lf,"Noto Sans Tamil"),sans-serif;color:#8a6a4a;margin:-.2mm 0 .4mm}
+.ps-g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;row-gap:.5mm;margin-top:.8mm}
+.ps-g u{overflow:hidden;white-space:nowrap;text-decoration:none;font:700 2.5mm/4.2mm "Lora",Georgia,serif;color:#4a3a2f}
+.ps-g u:first-child{color:#b3261e}
+.ps-g span{font:600 2.95mm/4.5mm "Lora",Georgia,serif;color:#3a2e27;height:4.5mm}
+.ps-g span.s{color:#b3261e}
+.ps-g span.h{color:#b3261e;font-weight:700;box-shadow:inset 0 0 0 .35mm #b3261e;border-radius:50%;width:4.4mm;margin:0 auto}
+.ps-g span.u{border-bottom:.5mm solid;line-height:4mm;height:4.2mm}
+.ps-ph{position:relative;align-self:start;margin-top:1mm;width:100%;height:51mm;-webkit-mask-image:radial-gradient(ellipse closest-side at 50% 50%,#000 66%,transparent 100%);mask-image:radial-gradient(ellipse closest-side at 50% 50%,#000 66%,transparent 100%);background:radial-gradient(ellipse 80% 40% at 50% 88%,var(--w,#e9d6b6),transparent 75%)}
+.ps-ph .tl.multi{border:0;background:none}
+.ps-ph .tl.sel{outline-offset:-2.2mm}
+.ps-empty{position:absolute;inset:0;display:grid;place-items:center;font-size:9mm;opacity:.35}
+.ps-ft{flex:none;height:6mm;display:flex;justify-content:space-between;align-items:center;gap:6mm;font:600 2.8mm "Lora","Noto Sans Tamil",serif;color:#7b6250;padding:0 3mm}
+.ps-ft .lg{font-size:2.4mm}
+@media print{.ps-empty{visibility:hidden}}
 </style>
 </head>
 <body>
@@ -364,6 +400,8 @@ u.b1,u.b2,u.b3,.bg2 u{text-decoration:none;font-size:2mm;font-weight:700;color:#
   <input type="number" id="year" min="1900" max="2200" value="2027">
   <label class="r" data-t="14">அமைப்பு</label>
   <select id="mode"><option value="combo" data-t="15">முதல் பக்கம்: முழு ஆண்டு + அடுத்து 12 மாதப் பக்கங்கள்</option><option value="month" data-t="16">12 மாதப் பக்கங்கள் மட்டும்</option><option value="year" data-t="17">முழு ஆண்டு ஒரே பக்கம் மட்டும்</option></select>
+  <label class="r">முதல் பக்க (முழு ஆண்டு) பாணி</label>
+  <select id="ylay"><option value="poster">🌿 படம் போன்ற பாணி – 12 மாதம் + ஒவ்வொன்றுக்கும் படம்</option><option value="classic">பழைய பாணி (ஒரு பெரிய படம் + 12 மாதங்கள்)</option></select>
   <label class="r" data-t="18">வண்ணத் தொகுப்பு</label>
   <select id="theme">
     <option value="rainbow" data-t="19">வானவில் (ஒவ்வொரு மாதமும் வேறு நிறம்)</option>
@@ -445,6 +483,16 @@ u.b1,u.b2,u.b3,.bg2 u{text-decoration:none;font-size:2mm;font-weight:700;color:#
   </dialog>
 </aside>
 
+<dialog id="pgd">
+  <h3>🪔 பஞ்சாங்கப் பக்கங்கள்</h3>
+  <p style="margin-bottom:12px">ஒவ்வொரு மாதப் பக்கத்தையும் அடுத்து திதி, நட்சத்திரம், நோக்கு, சந்திராஷ்டம விவரங்கள் கொண்ட <b>பஞ்சாங்கப் பக்கம்</b> சேர்த்து அச்சிடவா / PDF ஆக சேமிக்கவா?</p>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <button class="btn2 auto" id="pgdYes" style="padding:10px 14px;font-size:14px">✅ பஞ்சாங்கப் பக்கங்களுடன் (<span id="pgdN1">25</span> பக்கங்கள்)</button>
+    <button class="btn2" id="pgdNo" style="padding:10px 14px;font-size:14px">📄 பஞ்சாங்கப் பக்கங்கள் இல்லாமல் (<span id="pgdN2">13</span> பக்கங்கள்)</button>
+    <button class="btn2" id="pgdX" style="padding:8px 14px">ரத்து</button>
+  </div>
+  <p class="tip" style="margin-top:10px">இந்தத் தேர்வு இடப்பக்க "🪔 தமிழ் பஞ்சாங்க விவரங்கள்" பெட்டியிலும் மாறும்; திரையில் தெரிவதே அச்சாகும்.</p>
+</dialog>
 <input type="file" id="pfile" accept="image/*" multiple hidden>
 <main><div id="pages"></div></main>
 
@@ -633,7 +681,8 @@ function events(){
 function legend(){return Object.keys(CATS).filter(k=>$("c-"+k).checked).map(k=>`<span><i style="background:${CATS[k][1]}"></i>${CATS[k][0]}</span>`).join("")+(PG?`<span><i style="background:#1a8f4a"></i>சுபமுகூர்த்தம்</span><span><i style="background:#1558b0"></i>வாஸ்து</span><span><i style="background:#c1121f"></i>கரிநாள்</span><span>வ.=வளர்பிறை தே.=தேய்பிறை · மே/கீ/ச=மேல்/கீழ்/சம நோக்கு</span>`:"")}
 const P={}, SEL={}, cl=(v,a,b)=>Math.min(b,Math.max(a,v));
 const defIdx=k=>k[0]==="m"?+k.slice(1)+($("mode").value==="combo"?1:0):0;
-const tcount=k=>P[k]?.tiles?.length||+$("cnt").value;
+const posterOn=()=>$("ylay").value==="poster";
+const tcount=k=>(k==="y"&&posterOn())?12:(P[k]?.tiles?.length||+$("cnt").value);
 function pst(k,j=0){const t=P[k]?.tiles?.[j]||{};return{zm:t.zm??+$("zm").value/100,fx:t.fx??+$("px").value/100,fy:t.fy??+$("py").value/100,i:t.i??(defIdx(k)*(+$("cnt").value)+j)}}
 function T(k,j){const o=P[k]=P[k]||{};if(!o.tiles)o.tiles=Array.from({length:tcount(k)},()=>({}));return o.tiles[j]=o.tiles[j]||{}}
 /* தானியங்கி படத்தொகுப்பு: பகுதியின் வடிவத்துக்கு ஏற்ப வரிசை/நெடுவரிசை */
@@ -696,7 +745,43 @@ function miniMonth(m,H){
   }
   return `<div class="mc" style="${pv(m)}"><h4>${TM[m]}<em>${LANG[0]==="en"?"":EM[m]}</em></h4>${rgHead(m)?`<div class="rmm">${rgHead(m)}</div>`:""}<div class="mg">${g}</div></div>`;
 }
+
+/* ===== படம் போன்ற முதல் பக்கம் ===== */
+const PSW=["#e6d2b0","#f3cbd3","#efe0a6","#cfe0b4","#cde3c9","#c9deea","#d6e6c8","#cde0ee","#f0c9a2","#f0bd90","#e4c9a4","#d6e5d0"];
+function psFlower(x,y,r,c){let s="";for(let a=0;a<5;a++){const t=a*72*Math.PI/180;s+=`<circle cx="${(x+Math.cos(t)*r*.95).toFixed(1)}" cy="${(y+Math.sin(t)*r*.95).toFixed(1)}" r="${(r*.62).toFixed(1)}" fill="${c}"/>`}return s+`<circle cx="${x}" cy="${y}" r="${(r*.42).toFixed(1)}" fill="#f3d27a"/>`}
+function psBranch(leaf,fl){
+  const pts=[[8,53,-12],[20,50,-26],[33,45,-20],[46,39,-34],[60,31,-26],[74,24,-40],[88,17,-30],[100,11,-48]];
+  let s=`<path d="M0,55 C26,54 58,40 108,9" fill="none" stroke="#8d7a55" stroke-width="1" stroke-linecap="round"/>`;
+  pts.forEach(([x,y,a],i)=>{const c1=leaf[i%leaf.length],c2=leaf[(i+2)%leaf.length];
+    s+=`<ellipse cx="${x}" cy="${y-5}" rx="8" ry="3.1" fill="${c1}" opacity=".9" transform="rotate(${a-28} ${x} ${y-5})"/><ellipse cx="${x+3}" cy="${y+4}" rx="7" ry="2.8" fill="${c2}" opacity=".85" transform="rotate(${a+38} ${x+3} ${y+4})"/>`});
+  return `<svg viewBox="0 0 120 62" xmlns="http://www.w3.org/2000/svg">${s}${psFlower(24,40,3.3,fl)}${psFlower(64,22,3,fl)}${psFlower(92,27,2.6,fl)}</svg>`;
+}
+const PS_PLANE=`<svg viewBox="0 0 70 44" xmlns="http://www.w3.org/2000/svg"><path d="M0,40 C8,30 14,38 22,30 S34,28 36,24" fill="none" stroke="#9b8a6c" stroke-width=".8" stroke-dasharray="2 2"/><path d="M26,22 L66,4 L44,36 L38,26 Z" fill="#f5e8d2" stroke="#c9b48f" stroke-width=".8" stroke-linejoin="round"/><path d="M38,26 L66,4 M38,26 L44,36 L47,28 Z" fill="#e7d4b2" stroke="#c9b48f" stroke-width=".8" stroke-linejoin="round"/></svg>`;
+const PS_STAR=`<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><polygon points="12,1.5 15,8.6 22.5,9.2 16.8,14.1 18.6,21.5 12,17.6 5.4,21.5 7.2,14.1 1.5,9.2 9,8.6" fill="#e9b94b" stroke="#c99a2e" stroke-width=".8" stroke-linejoin="round"/></svg>`;
+function posterTile(j,w,h){
+  const n=imgs.length;
+  if(!n)return `<div class="ps-empty">📷</div>`;
+  const s=pst("y",j),o=imgs[((s.i%n)+n)%n];
+  return `<div class="tl ph-i multi ${j===(SEL.y||0)?"sel":""}" data-k="y" data-j="${j}" data-w="${w}" data-h="${h}" style="left:0;top:0;width:100%;height:100%"><img src="${o.url}" data-a="${o.a}" alt=""></div>`;
+}
+function posterMonth(m,H){
+  const first=new Date(YEAR,m,1).getDay(), n=new Date(YEAR,m+1,0).getDate(), en=LANG[0]==="en";
+  let g=WS.map(w=>`<u>${en?w[0]:w}</u>`).join("");
+  for(let i=0;i<first;i++)g+=`<span></span>`;
+  for(let d=1;d<=n;d++){
+    const L=H[(m+1)+"-"+d]||[], sun=(first+d-1)%7===0, f=L.some(x=>x.c==="f"), o=L.find(x=>x.c!=="f"&&x.c!=="v")||L.find(x=>x.c==="v");
+    g+=`<span class="${f?"h":sun?"s":""} ${!f&&o?"u":""}" style="${!f&&o?`border-color:${CATS[o.c][1]}`:""}" ${L.length?`title="${L.map(x=>x.t).join(", ")}"`:""}>${d}</span>`;
+  }
+  return `<div class="ps-c" style="--w:${PSW[m]}"><div class="ps-cal"><div class="ps-mh"><b>${String(m+1).padStart(2,"0")}</b><span class="ps-mn ${en?"":"nl"}">${TM[m]}</span></div>${en?"":`<div class="ps-me">${EM[m]}</div>`}${rgHead(m)?`<div class="ps-rm">${rgHead(m)}</div>`:""}<div class="ps-g">${g}</div></div><div class="ps-ph">${posterTile(m,34,51)}</div></div>`;
+}
+function posterPage(H){
+  return wrap("y",`${YEAR} ${D.full}`,`<section class="page psr"><div class="ps-dc ps-dl">${psBranch(["#93a876","#b9c692","#e0a45e","#8fa06a"],"#e9a9b2")}</div><div class="ps-dc ps-pl">${PS_PLANE}</div><div class="ps-dc ps-dr">${psBranch(["#a3b27e","#e2a85f","#8fa06a","#c8bf7a"],"#8fa8d8")}</div><div class="ps-dc ps-st">${PS_STAR}</div>
+    <div class="ps-hd"><div class="ps-tt"><div class="ps-yr">${YEAR}</div><i class="ps-ul"></i></div></div>
+    <div class="ps-gr">${Array.from({length:12},(_,m)=>posterMonth(m,H)).join("")}</div>
+    <div class="ps-ft"><span class="lg">${legend()}</span><span>${$("title").value}</span></div></section>`);
+}
 function yearPage(H){
+  if(posterOn())return posterPage(H);
   const lay=$("lay").value, dm=lay==="side"?[78,126]:lay==="top"?[181,44]:[297,210];
   return wrap("y",`${YEAR} ${D.full}`,`<section class="page py L-${lay} bg-${$("bgp").value}" style="${pv(0)}"><div class="lf">${photo("y",$("shape").value,dm[0],dm[1])}
     <div class="tx2"><div class="hd"><div class="big">${YEAR}</div><div class="nm">${D.cal}</div></div><div class="ttl hd">${$("title").value}</div><div class="lg lg2">${legend()}</div></div></div>
@@ -938,10 +1023,22 @@ $("cats").innerHTML=Object.entries(CATS).map(([k,v])=>`<div class="chk"><input t
 $("vrs").innerHTML=Object.entries(VR).map(([k,v])=>`<div class="chk"><input type="checkbox" id="v-${k}" checked><label for="v-${k}">${v}</label></div>`).join("");
 document.querySelectorAll("#cats input,#vrs input,#pgBox input").forEach(c=>c.onchange=render);
 $("year").oninput=render;
+$("ylay").onchange=()=>{delete P.y;delete SEL.y;render()};
 ["mode","theme","shape","cover","swap","lay","cell","bgp","hf","cv","cnt"].forEach(id=>$(id).onchange=render);
 ["title","hol"].forEach(id=>$(id).oninput=render);
 document.querySelectorAll(".ctrl input[type=range]").forEach(r=>r.oninput=()=>{vars();layoutAll()});
-$("print").onclick=()=>window.print();
+function doPrint(){setTimeout(()=>window.print(),350)}
+$("print").onclick=()=>{
+  /* தமிழ் + மாதப் பக்கங்கள் உள்ளபோது மட்டும் பஞ்சாங்கப் பக்கம் வேண்டுமா எனக் கேட்கும் */
+  if(LANG[0]!=="ta"||$("mode").value==="year"){doPrint();return}
+  const base=($("cover").checked?1:0)+($("mode").value==="combo"?1:0)+12;
+  $("pgdN1").textContent=base+12; $("pgdN2").textContent=base;
+  $("pgd").showModal();
+};
+const pgdSet=on=>{$("pgd").close();if($("pgp").checked!==on){$("pgp").checked=on;render()}doPrint()};
+$("pgdYes").onclick=()=>pgdSet(true);
+$("pgdNo").onclick=()=>pgdSet(false);
+$("pgdX").onclick=()=>$("pgd").close();
 $("resetall").onclick=()=>{Object.keys(P).forEach(k=>delete P[k]);render()};
 const pg=$("pages"); let pk=null;
 function refreshTb(k){const el=document.querySelector(`.tb[data-k="${k}"]`);if(el)el.outerHTML=tb(k,el.dataset.l)}
@@ -954,10 +1051,13 @@ pg.addEventListener("click",e=>{
   else if(a==="up"){pk=k;$("pfile").click()}
   else if(!n){alert(D.a2)}
   else if(a==="prev"||a==="next"){T(k,j).i=(((pst(k,j).i+(a==="next"?1:-1))%n)+n)%n;render()}
+  else if((a==="add"||a==="del")&&k==="y"&&posterOn()){return}
   else if(a==="add"){if(c>=9)return;T(k,0);P[k].tiles.push({i:(pst(k,c-1).i+1)%n});SEL[k]=c;render()}
   else if(a==="del"){if(c<2)return;T(k,0);P[k].tiles.splice(j,1);SEL[k]=0;render()}
 });
-$("pfile").onchange=e=>{const k=pk;addFiles(e.target.files,idx=>{const o=P[k]=P[k]||{};o.tiles=(o.tiles||[]).concat(idx.map(i=>({i}))).slice(0,9);SEL[k]=Math.min(o.tiles.length-1,(SEL[k]||0));});e.target.value=""};
+$("pfile").onchange=e=>{const k=pk;addFiles(e.target.files,idx=>{
+  if(k==="y"&&posterOn()){T(k,0);const s0=SEL[k]||0;idx.forEach((im,q)=>{T(k,(s0+q)%12).i=im});return}
+  const o=P[k]=P[k]||{};o.tiles=(o.tiles||[]).concat(idx.map(i=>({i}))).slice(0,9);SEL[k]=Math.min(o.tiles.length-1,(SEL[k]||0));});e.target.value=""};
 pg.addEventListener("input",e=>{if(!e.target.classList.contains("pz"))return;const k=e.target.dataset.k;T(k,SEL[k]||0).zm=e.target.value/100;sync(k)});
 let dr=null;
 pg.addEventListener("pointerdown",e=>{
