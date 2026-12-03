@@ -10,6 +10,7 @@
 <meta property="og:title" content="கற்றல் சிறகுகள் - கற்போம் சிந்திப்போம் உயர்வோம்">
 <meta property="og:description" content="Teaching Resources, School Morning Prayer Activities, Competitive Exam, Forms, Lesson Plan and more.">
 <meta name="google-adsense-account" content="ca-pub-7319133066983795">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7319133066983795" crossorigin="anonymous"></script>
 <title>கற்றல் சிறகுகள்</title>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#1d4fa3">
@@ -1119,7 +1120,7 @@ async function go(p){sayStop();if(cur[0]==='att'&&p[0]!=='att')FA.stop();cur=p;r
 const AD_CLIENT='ca-pub-7319133066983795',AD_SLOT='8118613765'; /* <- replace with your AdSense publisher ID and ad-unit slot ID */
 let adInit=false;
 /* விளம்பரம்: உள்ளடக்கம் உள்ள பக்கங்களில் மட்டும் (Morning page / கோப்புகள் உள்ள folder). Home, Login, About, Contact, Privacy, Terms, Upload மற்றும் காலிப் பக்கங்களில் இல்லை (Demo காணொளிப் பக்கத்தில் காணொளி இருந்தால் மட்டும் உண்டு) */
-const ADS_ON_APP=false;/* true செய்தால் மட்டுமே இந்த app திரைகளில் விளம்பரம் வரும் */ function adPage(){if(!ADS_ON_APP)return false;const s=cur[0];if(!s||s==='home'||['about','contact','privacy','terms','upl'].includes(s))return false;
+const ADS_ON_APP=true;/* true செய்தால் மட்டுமே இந்த app திரைகளில் விளம்பரம் வரும் */ function adPage(){if(!ADS_ON_APP)return false;const s=cur[0];if(!s||s==='home'||['about','contact','privacy','terms','upl'].includes(s))return false;
  if(s==='morning')return true;
  try{return((db.items||{})[cur.join('/')]||[]).some(it=>it&&!it.pend)}catch(e){return false}}
 function adSync(){
@@ -1131,10 +1132,11 @@ function adSync(){
  if(adInit)return;adInit=true;
  try{
   bar.innerHTML=`<ins class="adsbygoogle" style="display:block" data-ad-client="${AD_CLIENT}" data-ad-slot="${AD_SLOT}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
-  const sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';
+  const go=()=>{try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}};
+  if(document.querySelector('script[src*="adsbygoogle.js"]')){go()}else{const sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';
   sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+AD_CLIENT;
-  sc.onload=()=>{try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}};
-  document.head.appendChild(sc);
+  sc.onload=go;
+  document.head.appendChild(sc)}
  }catch(e){}
 }
 
