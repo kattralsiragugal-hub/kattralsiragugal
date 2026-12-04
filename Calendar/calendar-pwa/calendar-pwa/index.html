@@ -10,7 +10,10 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700;800&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Serif+Tamil:wght@500;700;800&family=Mukta+Malar:wght@500;700;800&family=Caveat:wght@500;700&family=Caveat+Brush&family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700;800&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700;800&family=Noto+Sans+Tamil:wght@400;600;700&display=swap"></noscript>
 <style>
 @page{size:A4 landscape;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -798,21 +801,42 @@ function fitMonths(){
     const W=lc.getBoundingClientRect().width-8;
     [[".mt",19,8],[".me",5.5,3],[".rm",6,3.2],[".yr",13,7]].forEach(([sel,max,min])=>{
       const e=lc.querySelector(sel); if(!e)return;
-      let f=max; e.style.fontSize=f+"mm";
-      while(f>min && e.getBoundingClientRect().width>W){f=Math.round((f-0.25)*100)/100;e.style.fontSize=f+"mm"}
+      const N=Math.ceil((max-min)/.25-1e-9), at=j=>Math.round((max-.25*j)*100)/100;
+      let lo=0,hi=N;
+      while(lo<hi){const mid=(lo+hi)>>1;e.style.fontSize=at(mid)+"mm";if(e.getBoundingClientRect().width>W)lo=mid+1;else hi=mid}
+      e.style.fontSize=at(lo)+"mm";
     });
   });
   document.querySelectorAll(".pm .gr").forEach(g=>{
     const cells=[...g.querySelectorAll(".d:not(.z)")];
     const bad=()=>cells.some(c=>c.scrollHeight>c.clientHeight+1||c.scrollWidth>c.clientWidth+1);
-    let k=1.9; g.style.setProperty("--k",k); g.style.setProperty("--kn",1);
-    while(k>0.5&&bad()){k=Math.round((k-0.04)*100)/100;g.style.setProperty("--k",k)}
-    let n=1; g.style.setProperty("--kn",n);
-    while(n<2.4){const t=Math.round((n+0.1)*100)/100;g.style.setProperty("--kn",t);if(bad()){g.style.setProperty("--kn",n);break}n=t}
+    const K=j=>Math.round((1.9-.04*j)*100)/100, KN=j=>Math.round((1+.1*j)*100)/100;
+    g.style.setProperty("--kn",1);
+    let lo=0,hi=35;
+    while(lo<hi){const mid=(lo+hi)>>1;g.style.setProperty("--k",K(mid));if(bad())lo=mid+1;else hi=mid}
+    g.style.setProperty("--k",K(lo));
+    lo=0;hi=14;
+    while(lo<hi){const mid=(lo+hi+1)>>1;g.style.setProperty("--kn",KN(mid));if(bad())hi=mid-1;else lo=mid}
+    g.style.setProperty("--kn",KN(lo));
   });
 }
-if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",()=>fitMonths());
-window.addEventListener("load",()=>{fitMonths();setTimeout(fitMonths,800);setTimeout(fitMonths,2500)});
+/* fitMonths ஒரே முறை மட்டும் (கூட்டி) இயங்கும்; அச்சிடும்போது உடனே இயங்கும் */
+let _fq=0,_ft=0;
+function fitSoon(ms){
+  if(ms){clearTimeout(_ft);_ft=setTimeout(()=>fitSoon(),ms);return}
+  if(_fq)return; _fq=requestAnimationFrame(()=>{_fq=0;fitMonths()});
+}
+/* கூடுதல் எழுத்துருக்கள் தேவைப்படும்போது / ஓய்வு நேரத்தில் மட்டும் ஏற்றப்படும் */
+var _xf=0;
+function loadFonts(){
+  if(_xf)return;_xf=1;
+  const k=document.createElement("link");k.rel="stylesheet";k.media="print";k.onload=()=>{k.media="all"};
+  k.href="https://fonts.googleapis.com/css2?family=Noto+Serif+Tamil:wght@500;700;800&family=Mukta+Malar:wght@500;700;800&family=Caveat:wght@500;700&family=Caveat+Brush&family=Lora:wght@500;600;700&display=swap";
+  document.head.appendChild(k);
+}
+window.addEventListener("load",()=>setTimeout(loadFonts,1500));
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",()=>fitSoon(120));
+window.addEventListener("load",()=>fitSoon(150));
 window.addEventListener("beforeprint",()=>{try{fitMonths()}catch(e){}});
 function render(){
   YEAR=Math.min(2200,Math.max(1900,+$("year").value||2027)); document.title=YEAR+" "+D.cal;
@@ -820,7 +844,7 @@ function render(){
   RG=regional(YEAR,LANG[0]); PG=LANG[0]==="ta"&&$("pgc").checked; PGP=LANG[0]==="ta"&&$("pgp").checked; const H=events(),md=$("mode").value; let h=$("cover").checked?coverPage():"";
   if(md!=="month")h+=yearPage(H);
   if(md!=="year")h+=Array.from({length:12},(_,m)=>monthPage(m,H)+(PGP?panchPage(m,H):"")).join("");
-  $("pages").innerHTML=h; vars(); layoutAll(); fitMonths(); if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitMonths);
+  $("pages").innerHTML=h; vars(); layoutAll(); fitSoon(); if(posterOn()||/Serif|Mukta/.test($("hf").value))loadFonts();
 }
 function vars(){
   const v=id=>+$(id).value, s=document.documentElement.style, a=v("sh")/100;
@@ -1003,7 +1027,7 @@ function setLang(c){
   $("presets").innerHTML=Object.keys(PRESETS).map((k,i)=>`<button data-k="${k}">${D.pre[i]}</button>`).join("");
   applyUI(); $("lbn").textContent=LANG[1]; $("pgBox").hidden=LANG[0]!=="ta";
   const id="f-"+LANG[4].replace(/ /g,"_");
-  if(!document.getElementById(id)){const k=document.createElement("link");k.id=id;k.rel="stylesheet";k.href="https://fonts.googleapis.com/css2?family="+LANG[4].replace(/ /g,"+")+":wght@400;600;700;800&display=swap";document.head.appendChild(k)}
+  if(LANG[0]!=="ta"&&!document.getElementById(id)){const k=document.createElement("link");k.id=id;k.rel="stylesheet";k.media="print";k.onload=()=>{k.media="all"};k.href="https://fonts.googleapis.com/css2?family="+LANG[4].replace(/ /g,"+")+":wght@400;600;700;800&display=swap";document.head.appendChild(k)}
   document.documentElement.style.setProperty("--lf",`"${LANG[4]}","Noto Sans Tamil","Nirmala UI",system-ui,sans-serif`);
   document.querySelectorAll("#lpg button").forEach(b=>b.classList.toggle("cur",b.dataset.c===LANG[0]));
   render();
