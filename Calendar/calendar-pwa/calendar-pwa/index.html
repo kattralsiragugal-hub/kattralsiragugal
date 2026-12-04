@@ -223,7 +223,7 @@ dialog a{color:#ffb84d}
   main{padding:0;display:block;overflow:visible}
   #pages{zoom:1;gap:0;display:block}
   .page{box-shadow:none;margin:0}
-  .tb{display:none}
+  .tb,.tbw{display:none}
   .pw{width:auto}
   .pw:last-child .page{break-after:auto}
 }
@@ -379,6 +379,35 @@ u.b1,u.b2,u.b3,.bg2 u{text-decoration:none;font-size:2mm;font-weight:700;color:#
 .ps-ft{flex:none;height:6mm;display:flex;justify-content:space-between;align-items:center;gap:6mm;font:600 2.8mm "Lora","Noto Sans Tamil",serif;color:#7b6250;padding:0 3mm}
 .ps-ft .lg{font-size:2.4mm}
 @media print{.ps-empty{visibility:hidden}}
+
+/* ---------- per-image controls (v3) ---------- */
+.tbw{width:297mm}
+.ip{background:#1f1c3a;color:#fff;padding:8px 12px 10px;font:600 12px "Noto Sans Tamil","Nirmala UI",sans-serif;border-top:1px solid #3a3658}
+.ipg{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,200px));gap:6px}
+.ic{display:flex;gap:6px;align-items:center;background:#2d2a4a;border:1px solid #4a4580;border-radius:9px;padding:4px;cursor:pointer;min-width:0}
+.ic:hover{border-color:#8f88d8}
+.ic.on{border-color:var(--hi);background:#3a3560;box-shadow:0 0 0 1px var(--hi)}
+.icp{width:40px;height:32px;flex:none;border-radius:5px;overflow:hidden;background:#4a4580;display:grid;place-items:center;font-size:14px}
+.icp img{width:100%;height:100%;object-fit:cover}
+.icn{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.icn b{font-weight:700;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icn div{display:flex;gap:3px}
+.ip button{padding:0 7px;background:#363259;color:#fff;border:1px solid #6a63a8;border-radius:7px;min-width:26px;height:24px;cursor:pointer;font:inherit;line-height:1}
+.ip button:hover{background:var(--hi);color:#1c1a2e;border-color:var(--hi)}
+.ix{display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;margin-top:8px;padding-top:8px;border-top:1px dashed #4a4580}
+.ix>b{color:var(--hi);font:800 14px "Baloo Thambi 2","Noto Sans Tamil",sans-serif}
+.ir{display:flex;align-items:center;gap:6px}
+.ir input{width:92px;accent-color:var(--hi)}
+.ir output{min-width:38px;color:var(--hi);font-weight:700}
+.tl.emp{cursor:pointer;touch-action:auto}
+.tl.emp:not(.multi){background:#0003}
+.et{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:1.5mm;text-align:center;color:#fff;font-size:4mm;line-height:1.3;text-shadow:0 0 3mm #0008;transition:transform .15s}
+.et b{font-size:9mm;line-height:1}
+.tl.emp:hover .et{transform:scale(1.06)}
+.ps-ph .tl.multi.emp{border:0;background:none}
+.ps-ph .et{color:#6b5442;text-shadow:none;opacity:.6;font-size:2.7mm}
+.ps-ph .et b{font-size:7mm}
+@media print{.tl.emp{visibility:hidden}.tbw,.ip{display:none}}
 </style>
 </head>
 <body>
@@ -396,6 +425,7 @@ u.b1,u.b2,u.b3,.bg2 u{text-decoration:none;font-size:2mm;font-weight:700;color:#
   <div class="thumbs" id="thumbs"></div>
   <label class="r" data-t="4">ஒரு பக்கத்தில் தானாகப் பொருத்தும் படங்கள்</label>
   <select id="cnt"><option value="1" data-t="5">1 படம்</option><option value="2" data-t="6">2 படங்கள்</option><option value="3" data-t="7">3 படங்கள்</option><option value="4" data-t="8">4 படங்கள்</option><option value="5" data-t="9">5 படங்கள்</option><option value="6" data-t="10">6 படங்கள்</option></select>
+  <p class="tip" id="ipTip"></p>
   <p class="tip" data-t="11">ஒவ்வொரு பக்கத்திலும் இத்தனை படங்கள் தானாக அழகாக அடுக்கப்படும். ஒவ்வொரு பக்கத்தின் கருவிப்பட்டையிலும் <b>📁 பதிவேற்று</b> / <b>➕ படம்</b> மூலம் அந்தப் பக்கத்துக்கு மட்டும் எத்தனை படங்களும் சேர்க்கலாம்.</p>
 
   <h2 data-t="12">🎨 டிசைன்</h2>
@@ -683,10 +713,21 @@ function events(){
 }
 function legend(){return Object.keys(CATS).filter(k=>$("c-"+k).checked).map(k=>`<span><i style="background:${CATS[k][1]}"></i>${CATS[k][0]}</span>`).join("")+(PG?`<span><i style="background:#1a8f4a"></i>சுபமுகூர்த்தம்</span><span><i style="background:#1558b0"></i>வாஸ்து</span><span><i style="background:#c1121f"></i>கரிநாள்</span><span>வ.=வளர்பிறை தே.=தேய்பிறை · மே/கீ/ச=மேல்/கீழ்/சம நோக்கு</span>`:"")}
 const P={}, SEL={}, cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+const OPEN={}, IPO=k=>OPEN[k]!==false, X=k=>(D2[ui]||D2.en)[k];
+const GEO=["zm","fx","fy","rot","fl"], ADJ=GEO.concat(["br","ct","sa","wa"]);
 const defIdx=k=>k[0]==="m"?+k.slice(1)+($("mode").value==="combo"?1:0):0;
 const posterOn=()=>$("ylay").value==="poster";
 const tcount=k=>(k==="y"&&posterOn())?12:(P[k]?.tiles?.length||+$("cnt").value);
-function pst(k,j=0){const t=P[k]?.tiles?.[j]||{};return{zm:t.zm??+$("zm").value/100,fx:t.fx??+$("px").value/100,fy:t.fy??+$("py").value/100,i:t.i??(defIdx(k)*(+$("cnt").value)+j)}}
+function pst(k,j=0){const t=P[k]?.tiles?.[j]||{};return{zm:t.zm??+$("zm").value/100,fx:t.fx??+$("px").value/100,fy:t.fy??+$("py").value/100,i:t.i??(defIdx(k)*(+$("cnt").value)+j),rot:t.rot||0,fl:!!t.fl,br:t.br,ct:t.ct,sa:t.sa,wa:t.wa}}
+/* ஒவ்வொரு படத்துக்கும் தனி மூலம்: t.img = அந்த இடத்துக்கு மட்டும் பதிவேற்றிய படம்; t.none = வேண்டுமென்றே காலி; இல்லையெனில் பொதுப் படக்குழுவிலிருந்து (imgs) */
+function imgOf(k,j){
+  const t=P[k]?.tiles?.[j]||{};
+  if(t.img)return t.img;
+  if(t.none||!imgs.length)return null;
+  const n=imgs.length;return imgs[((pst(k,j).i%n)+n)%n];
+}
+function dropP(k){const o=P[k];if(o&&o.tiles)o.tiles.forEach(t=>{if(t.img)URL.revokeObjectURL(t.img.url)});delete P[k];delete SEL[k]}
+const ownFirst=()=>{for(const p of Object.values(P))for(const t of p.tiles||[])if(t.img)return t.img;return null};
 function T(k,j){const o=P[k]=P[k]||{};if(!o.tiles)o.tiles=Array.from({length:tcount(k)},()=>({}));return o.tiles[j]=o.tiles[j]||{}}
 /* தானியங்கி படத்தொகுப்பு: பகுதியின் வடிவத்துக்கு ஏற்ப வரிசை/நெடுவரிசை */
 function rects(n,w,h){
@@ -694,21 +735,40 @@ function rects(n,w,h){
   for(let i=0;i<r;i++){const c=base+(i>=r-ex?1:0),rh=100/r;for(let j=0;j<c;j++)out.push([100/c*j,rh*i,100/c,rh])}
   return out;
 }
+function tileHTML(k,j,w,h,pos,multi){
+  const o=imgOf(k,j),sel=multi&&j===(SEL[k]||0),at=`data-k="${k}" data-j="${j}" data-w="${w}" data-h="${h}" style="${pos}"`;
+  if(!o)return `<div class="tl ph-i emp ${multi?"multi":""} ${sel?"sel":""}" ${at}><div class="et"><b>📁</b><span>${X("emptyT")}</span></div></div>`;
+  return `<div class="tl ph-i ${multi?"multi":""} ${sel?"sel":""}" ${at}><img src="${o.url}" alt=""></div>`;
+}
 function collage(k,w,h){
-  const n=imgs.length,c=tcount(k);
-  if(!n)return `<div class="empty">${D.empty}</div>`;
-  return rects(c,w,h).map((r,j)=>{
-    const s=pst(k,j),o=imgs[((s.i%n)+n)%n],g=c>1?1.6:0;
-    return `<div class="tl ph-i ${c>1?"multi":""} ${c>1&&j===(SEL[k]||0)?"sel":""}" data-k="${k}" data-j="${j}" data-w="${(w*r[2]/100-g).toFixed(2)}" data-h="${(h*r[3]/100-g).toFixed(2)}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%"><img src="${o.url}" data-a="${o.a}" alt=""></div>`;
-  }).join("")+`<i class="tint"></i>`;
+  const c=tcount(k),m=c>1,g=m?1.6:0;
+  return rects(c,w,h).map((r,j)=>tileHTML(k,j,(w*r[2]/100-g).toFixed(2),(h*r[3]/100-g).toFixed(2),`left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%`,m)).join("")+`<i class="tint"></i>`;
 }
 const photo=(k,cls,w,h)=>`<div class="ph ${cls}">${collage(k,w,h)}</div>`;
-function dims(el,s){const a=+el.querySelector("img").dataset.a||1.5,rb=el.dataset.w/el.dataset.h;let W,H;if(a>rb){H=s.zm*100;W=H*a/rb}else{W=s.zm*100;H=W*rb/a}return[W,H]}
-function layout(el){const img=el.querySelector("img");if(!img)return;const s=pst(el.dataset.k,+el.dataset.j),[W,H]=dims(el,s);img.style.cssText=`width:${W}%;height:${H}%;left:${(100-W)*s.fx}%;top:${(100-H)*s.fy}%`}
+function dims(el,s){const o=imgOf(el.dataset.k,+el.dataset.j),a0=o?o.a:1.5,a=((s.rot/90)%2)?1/a0:a0,rb=el.dataset.w/el.dataset.h;let W,H;if(a>rb){H=s.zm*100;W=H*a/rb}else{W=s.zm*100;H=W*rb/a}return[W,H]}
+const hasAdj=s=>s.br!=null||s.ct!=null||s.sa!=null||s.wa!=null;
+const filt=s=>`${+$("sh").value>0?"url(#sharp) ":""}brightness(${s.br??$("br").value}%) contrast(${s.ct??$("ct").value}%) saturate(${s.sa??$("sa").value}%) sepia(${s.wa??$("wa").value}%)`;
+function layout(el){
+  const img=el.querySelector("img");if(!img)return;
+  const s=pst(el.dataset.k,+el.dataset.j),[W,H]=dims(el,s),rb=el.dataset.w/el.dataset.h,sw=(s.rot/90)%2!==0;
+  const cx=(100-W)*s.fx+W/2,cy=(100-H)*s.fy+H/2,w=sw?H/rb:W,h=sw?W*rb:H;
+  img.style.cssText=`width:${w}%;height:${h}%;left:${cx-w/2}%;top:${cy-h/2}%;transform:scaleX(${s.fl?-1:1}) rotate(${s.rot}deg);${hasAdj(s)?"filter:"+filt(s):""}`;
+}
 function layoutAll(){document.querySelectorAll(".ph-i").forEach(layout)}
 function tb(k,label){
   const j=SEL[k]||0,s=pst(k,j),n=tcount(k),B=(a,t,ti="")=>`<button data-a="${a}" data-k="${k}" title="${ti}">${t}</button>`;
-  return `<div class="tb" data-k="${k}" data-l="${label}"><b>${label}</b>${B("up",D.up,D.upT)}${B("add",D.add,D.addT)}${B("del","🗑",D.delT)}<span class="ti">${D.img} ${j+1}/${n}</span>${B("prev","◀",D.oth)}${B("next","▶",D.oth)}${B("zo","−",D.zo)}<input class="pz" type="range" min="100" max="400" value="${Math.round(s.zm*100)}" data-k="${k}">${B("zi","＋",D.zi)}${B("rs","↺",D.rs)}<em>${D.drag}</em></div>`;
+  return `<div class="tbw" data-k="${k}" data-l="${label}"><div class="tb" data-k="${k}"><b>${label}</b>${B("up",D.up,D.upT)}${B("add",D.add,D.addT)}${B("del","🗑",D.delT)}<span class="ti">${D.img} ${j+1}/${n}</span>${B("prev","◀",D.oth)}${B("next","▶",D.oth)}${B("zo","−",D.zo)}<input class="pz" type="range" min="100" max="400" value="${Math.round(s.zm*100)}" data-k="${k}">${B("zi","＋",D.zi)}${B("rs","↺",X("rsT"))}${B("ip",IPO(k)?"🎛 ▾":"🎛 ▸",X("ipT"))}<em>${D.drag}</em></div>${IPO(k)?ipanel(k):""}</div>`;
+}
+/* ஒவ்வொரு படத்துக்கும் தனிக் கட்டுப்பாடு: அட்டைகள் (பதிவேற்று / நீக்கு) + தேர்ந்த படத்தின் விவரக் கட்டுப்பாடுகள் */
+function ipanel(k){
+  const c=tcount(k),sj=Math.min(SEL[k]||0,c-1),poster=k==="y"&&posterOn(),lab=j=>poster?TM[j]:`${D.img} ${j+1}`;
+  const CB=(a,j,t,ti)=>`<button data-a="${a}" data-k="${k}" data-j="${j}" title="${ti}">${t}</button>`;
+  let cards="";
+  for(let j=0;j<c;j++){const o=imgOf(k,j);
+    cards+=`<div class="ic${j===sj?" on":""}" data-k="${k}" data-j="${j}"><div class="icp">${o?`<img src="${o.url}" alt="">`:"📷"}</div><div class="icn"><b>${lab(j)}</b><div>${CB("tup",j,"📁",X("tup"))}${CB("tclr",j,"✖",X("tclr"))}</div></div></div>`}
+  const s=pst(k,sj),v=(x,g)=>x??+$(g).value,
+  R=(f,l,min,max,val)=>`<label class="ir" title="${X("gl")}"><span>${l}</span><input type="range" class="pa" data-f="${f}" data-k="${k}" min="${min}" max="${max}" value="${val}"><output>${val}%</output></label>`;
+  return `<div class="ip"><div class="ipg">${cards}</div><div class="ix"><b>🎛 ${lab(sj)}</b>${CB("rotl",sj,"⟲",X("rotL"))}${CB("rotr",sj,"⟳",X("rotR"))}${CB("flip",sj,"⇋",X("flip"))}${R("br",X("br"),70,140,v(s.br,"br"))}${R("ct",X("ct"),70,150,v(s.ct,"ct"))}${R("sa",X("sa"),0,220,v(s.sa,"sa"))}${R("wa",X("wa"),0,50,v(s.wa,"wa"))}${CB("rsi",sj,X("rsiL"),X("rsi"))}</div></div>`;
 }
 const wrap=(k,label,html)=>`<div class="pw">${tb(k,label)}${html}</div>`;
 function monthPage(m,H){
@@ -761,12 +821,7 @@ function psBranch(leaf,fl){
 }
 const PS_PLANE=`<svg viewBox="0 0 70 44" xmlns="http://www.w3.org/2000/svg"><path d="M0,40 C8,30 14,38 22,30 S34,28 36,24" fill="none" stroke="#9b8a6c" stroke-width=".8" stroke-dasharray="2 2"/><path d="M26,22 L66,4 L44,36 L38,26 Z" fill="#f5e8d2" stroke="#c9b48f" stroke-width=".8" stroke-linejoin="round"/><path d="M38,26 L66,4 M38,26 L44,36 L47,28 Z" fill="#e7d4b2" stroke="#c9b48f" stroke-width=".8" stroke-linejoin="round"/></svg>`;
 const PS_STAR=`<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><polygon points="12,1.5 15,8.6 22.5,9.2 16.8,14.1 18.6,21.5 12,17.6 5.4,21.5 7.2,14.1 1.5,9.2 9,8.6" fill="#e9b94b" stroke="#c99a2e" stroke-width=".8" stroke-linejoin="round"/></svg>`;
-function posterTile(j,w,h){
-  const n=imgs.length;
-  if(!n)return `<div class="ps-empty">📷</div>`;
-  const s=pst("y",j),o=imgs[((s.i%n)+n)%n];
-  return `<div class="tl ph-i multi ${j===(SEL.y||0)?"sel":""}" data-k="y" data-j="${j}" data-w="${w}" data-h="${h}" style="left:0;top:0;width:100%;height:100%"><img src="${o.url}" data-a="${o.a}" alt=""></div>`;
-}
+function posterTile(j,w,h){return tileHTML("y",j,w,h,"left:0;top:0;width:100%;height:100%",true)}
 function posterMonth(m,H){
   const first=new Date(YEAR,m,1).getDay(), n=new Date(YEAR,m+1,0).getDate(), en=LANG[0]==="en";
   let g=WS.map(w=>`<u>${en?w[0]:w}</u>`).join("");
@@ -839,6 +894,8 @@ if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListen
 window.addEventListener("load",()=>fitSoon(150));
 window.addEventListener("beforeprint",()=>{try{fitMonths()}catch(e){}});
 function render(){
+  Object.keys(SEL).forEach(k=>{if(SEL[k]>=tcount(k))SEL[k]=0});
+  if($("ipTip"))$("ipTip").innerHTML=X("tip");
   YEAR=Math.min(2200,Math.max(1900,+$("year").value||2027)); document.title=YEAR+" "+D.cal;
   document.documentElement.style.setProperty("--hf",LANG[0]==="ta"?$("hf").value:$("hf").value.replace(/"Noto (?:Sans|Serif) Tamil"|"Mukta Malar"|"Latha"/g,`"${LANG[4]}"`));
   RG=regional(YEAR,LANG[0]); PG=LANG[0]==="ta"&&$("pgc").checked; PGP=LANG[0]==="ta"&&$("pgp").checked; const H=events(),md=$("mode").value; let h=$("cover").checked?coverPage():"";
@@ -873,7 +930,7 @@ $("drop").addEventListener("drop",e=>addFiles(e.dataTransfer.files));
 
 /* auto enhance: measure first image, derive levels */
 $("auto").onclick=()=>{
-  if(!imgs.length){alert(D.a1);return;}
+  const f0=imgs[0]||ownFirst();if(!f0){alert(D.a1);return;}
   const im=new Image(); im.onload=()=>{
     const c=document.createElement("canvas"),w=c.width=160,h=c.height=Math.max(1,Math.round(160*im.height/im.width));
     const x=c.getContext("2d"); x.drawImage(im,0,0,w,h);
@@ -882,7 +939,7 @@ $("auto").onclick=()=>{
     L.sort((a,b)=>a-b); const mean=sum/L.length, lo=L[Math.floor(L.length*.02)], hi=L[Math.floor(L.length*.98)], sp=Math.max(60,hi-lo), as=sat/L.length;
     const cl=(v,a,b)=>Math.min(b,Math.max(a,v));
     setVals([cl(100+(120-mean)*.35,88,125),cl(100*200/sp,100,130),cl(100+(70-as)*.9,105,150),35,6,0]);
-  }; im.src=imgs[0].url;
+  }; im.src=f0.url;
 };
 
 const TA_N={TM:TM.slice(),WF:WF.slice(),WS:WS.slice()};
@@ -1005,6 +1062,11 @@ const LANGS=[["ta","தமிழ்","Tamil","ta-IN","Noto Sans Tamil"],["en","E
 const UI={en:["Calendar Designer", "A4 Landscape • Your photos • Colourful designs", "📷 Choose photos / drag them here", "One or many photos – they alternate across the months", "Photos auto-arranged per page", "1 photo", "2 photos", "3 photos", "4 photos", "5 photos", "6 photos", "Photos are neatly arranged on each page automatically. Use <b>📁 Upload</b> / <b>➕ Photo</b> on each page's toolbar to add any number of photos to just that page.", "🎨 Design", "Year – choose any year", "Layout", "First page: full year + next 12 month pages", "12 month pages only", "Full year on a single page only", "Colour theme", "Rainbow (a different colour each month)", "Sunset", "Ocean blue", "Forest green", "Royal purple", "Rose", "Photo shape", "Rounded corners", "Arch", "Slanted", "Oval", "Leaf", "Add a cover page (before the year page)", "Photo on the right (side layout)", "Page layout", "Side photo", "Wide photo on top", "Full photo + glass card", "Cover style", "Full photo", "Half photo + colour panel", "Framed photo", "Date cell style", "Box", "Circle", "Line", "Filled box", "Background pattern", "None", "Dots", "Diagonal stripes", "Grid", "Rings", "Heading font", "Rounded (Baloo)", "Classic (Serif)", "Modern (Mukta)", "✨ Photo enhancement", "⚡ Auto enhance", "Brightness", "Contrast", "Saturation", "Sharpen", "Warmth", "Glow tint", "🖼️ Photo fitting (all pages)", "Each page has its own toolbar on top to adjust that page's photo: <b>drag to move</b>, zoom with the <b>mouse wheel</b> / ＋ − / slider, and pick another photo with ◀ ▶. The controls below apply only to pages you haven't adjusted individually.", "↺ Clear per-page changes", "Zoom", "Position ← →", "Position ↑ ↓", "✍️ Text", "Name / business / phone", "📌 Events", "What to show?", "Fasting-day types", "Your own days / events", "Format: <b>month-day name</b> (every year) or <b>year-month-day name</b> (that year only). Add moving dates such as Diwali, Eid, Bakrid or Vinayagar Chathurthi here after checking a panchang.", "⚠️ Amavasya, Pournami, Ekadashi, Pradosham and other fasting days are computed astronomically and may differ from the panchang by up to a day. Please verify before printing.", "🖨️ Save as PDF / Print", "In the print window: Destination → <b>Save as PDF</b>, Layout → <b>Landscape</b>, Paper → <b>A4</b>, Margins → <b>None</b>, tick <b>Background graphics</b>.", "📲 Install as app", "🔒 Privacy policy", "• Works offline after the first load.", "🔒 Privacy policy (summary)", "The photos you choose are processed <b>on your device only</b>; they are never sent to any server.", "No accounts, sign-in, ads or analytics tools.", "Closing the page discards your photos and changes; we store nothing.", "Google Fonts may be loaded for language fonts (your IP address is visible to Google); they are then cached for offline use.", "Read the full policy", "Close"],hi:["कैलेंडर डिज़ाइनर", "A4 लैंडस्केप • आपकी तस्वीरें • रंगीन डिज़ाइन", "📷 तस्वीरें चुनें / यहाँ खींचकर छोड़ें", "एक या कई तस्वीरें – महीनों में बारी-बारी से आएँगी", "प्रति पृष्ठ स्वतः लगने वाली तस्वीरें", "1 तस्वीर", "2 तस्वीरें", "3 तस्वीरें", "4 तस्वीरें", "5 तस्वीरें", "6 तस्वीरें", "हर पृष्ठ पर इतनी तस्वीरें अपने-आप सुंदर ढंग से लगेंगी। हर पृष्ठ के टूलबार में <b>📁 अपलोड</b> / <b>➕ तस्वीर</b> से उस पृष्ठ पर कितनी भी तस्वीरें जोड़ें।", "🎨 डिज़ाइन", "वर्ष (Year) – कोई भी वर्ष चुनें", "लेआउट", "पहला पृष्ठ: पूरा वर्ष + अगले 12 माह के पृष्ठ", "केवल 12 माह के पृष्ठ", "केवल एक पृष्ठ पर पूरा वर्ष", "रंग थीम", "इंद्रधनुष (हर माह अलग रंग)", "सूर्यास्त", "समुद्री नीला", "हरियाली", "शाही बैंगनी", "गुलाबी", "तस्वीर का आकार", "गोल कोने", "मेहराब", "तिरछा", "अंडाकार", "पत्ती", "मुखपृष्ठ जोड़ें (वर्ष पृष्ठ से पहले)", "तस्वीर दाईं ओर (साइड लेआउट में)", "पृष्ठ लेआउट", "साइड तस्वीर", "ऊपर चौड़ी तस्वीर", "पूरी तस्वीर + काँच कार्ड", "मुखपृष्ठ शैली", "पूरी तस्वीर", "आधी तस्वीर + रंग पट्टी", "फ्रेम वाली तस्वीर", "तारीख खाने की शैली", "डिब्बा", "गोला", "रेखा", "रंगीन डिब्बा", "पृष्ठभूमि पैटर्न", "कोई नहीं", "बिंदु", "तिरछी रेखाएँ", "ग्रिड", "छल्ले", "शीर्षक फ़ॉन्ट", "गोलाकार (Baloo)", "पारंपरिक (Serif)", "आधुनिक (Mukta)", "✨ तस्वीर सुधार", "⚡ स्वतः सुधारें", "चमक", "कॉन्ट्रास्ट", "रंग की गहराई", "शार्पनेस", "गर्माहट", "रंगीन आभा", "🖼️ तस्वीर बैठाना (सभी पृष्ठ)", "हर पृष्ठ के ऊपर टूलबार से उसकी तस्वीर अलग से बदलें: <b>खींचकर खिसकाएँ</b>, <b>माउस व्हील</b> / ＋ − / स्लाइडर से ज़ूम करें, ◀ ▶ से दूसरी तस्वीर चुनें। नीचे की सेटिंग केवल उन पृष्ठों पर लागू होती हैं जिन्हें अलग से नहीं बदला गया।", "↺ पृष्ठवार बदलाव हटाएँ", "ज़ूम", "स्थान ← →", "स्थान ↑ ↓", "✍️ पाठ", "नाम / संस्था / फ़ोन", "📌 आयोजन", "क्या दिखाना है?", "व्रत दिनों के प्रकार", "आपके अपने दिन / आयोजन", "प्रारूप: <b>माह-दिन नाम</b> (हर वर्ष) या <b>वर्ष-माह-दिन नाम</b> (केवल उसी वर्ष)। दीपावली, ईद, बकरीद, गणेश चतुर्थी जैसी बदलने वाली तारीखें पंचांग देखकर यहाँ जोड़ें।", "⚠️ अमावस्या, पूर्णिमा, एकादशी, प्रदोष जैसे व्रत-दिन खगोलीय गणना से अपने-आप आते हैं; पंचांग से एक दिन तक अंतर हो सकता है। छापने से पहले जाँच लें।", "🖨️ PDF सहेजें / प्रिंट करें", "प्रिंट विंडो में: Destination → <b>Save as PDF</b>, Layout → <b>Landscape</b>, Paper → <b>A4</b>, Margins → <b>None</b>, <b>Background graphics</b> ✔ चुनें।", "📲 ऐप की तरह इंस्टॉल करें", "🔒 गोपनीयता नीति", "• पहली बार खुलने के बाद ऑफ़लाइन भी चलता है।", "🔒 गोपनीयता नीति (सारांश)", "आपकी चुनी तस्वीरें <b>केवल आपके डिवाइस पर</b> प्रोसेस होती हैं; किसी सर्वर को नहीं भेजी जातीं।", "कोई खाता, लॉगिन, विज्ञापन या एनालिटिक्स टूल नहीं।", "पृष्ठ बंद करने पर तस्वीरें और बदलाव मिट जाते हैं; हम कुछ भी सहेजते नहीं।", "भाषा के फ़ॉन्ट के लिए Google Fonts लोड हो सकते हैं (आपका IP पता Google को दिख सकता है); बाद में वे ऑफ़लाइन के लिए सहेजे जाते हैं।", "पूरी नीति पढ़ें", "बंद करें"]};
 const PH={"en": ["e.g. Family • 98400 12345", "10-29 Diwali\n2027-03-10 Eid (this year only)\n05-20 Our anniversary"], "hi": ["जैसे: परिवार • 98400 12345", "10-29 दीपावली\n2027-03-10 ईद (केवल इस वर्ष)\n05-20 हमारी सालगिरह"]};
 const DD={"ta": {"cal": "நாட்காட்டி", "full": "முழு ஆண்டு", "cover": "முகப்புப் பக்கம்", "up": "📁 பதிவேற்று", "upT": "இந்தப் பக்கத்துக்கு படங்களைச் சேர்", "add": "➕ படம்", "addT": "இன்னொரு படம் சேர்", "delT": "தேர்ந்த படத்தை நீக்கு", "img": "படம்", "oth": "வேறு படம்", "zo": "சிறிதாக்கு", "zi": "பெரிதாக்கு", "rs": "இந்தப் பக்கத்தை மீட்டமை", "drag": "படத்தை இழுத்து நகர்த்தலாம்", "empty": "📷<br>உங்கள் படத்தை<br>இங்கே சேர்க்கவும்", "rm": "நீக்கு", "a1": "முதலில் ஒரு படத்தைச் சேர்க்கவும்.", "a2": "முதலில் படங்களைப் பதிவேற்றவும்.", "bd": " பிறந்தநாள்", "easter": "ஈஸ்டர்", "gf": "புனித வெள்ளி", "fix": null, "cat": {"f": "விடுமுறை / விசேஷம்", "v": "விரதம்", "b": "தலைவர்கள் பிறந்தநாள்", "e": "முக்கிய தினங்கள்"}, "vr": {"am": "அமாவாசை", "po": "பௌர்ணமி", "ek": "ஏகாதசி", "pr": "பிரதோஷம்", "sa": "சங்கடஹர சதுர்த்தி", "sh": "சஷ்டி", "ka": "கார்த்திகை"}, "pre": ["இயல்பு", "வண்ணமயம்", "கதகதப்பு", "மென்மை", "கருப்பு-வெள்ளை"]}, "en": {"cal": "Calendar", "full": "Full year", "cover": "Cover page", "up": "📁 Upload", "upT": "Add photos to this page", "add": "➕ Photo", "addT": "Add another photo", "delT": "Remove selected photo", "img": "Photo", "oth": "Another photo", "zo": "Zoom out", "zi": "Zoom in", "rs": "Reset this page", "drag": "Drag the photo to move it", "empty": "📷<br>Add your photo<br>here", "rm": "Remove", "a1": "Add a photo first.", "a2": "Upload photos first.", "bd": " Birthday", "easter": "Easter", "gf": "Good Friday", "fix": ["New Year's Day", "Pongal", "Mattu Pongal", "Thiruvalluvar Day", "Uzhavar Thirunal", "Republic Day", "Tamil New Year", "May Day", "Independence Day", "Gandhi Jayanti", "Christmas", "National Youth Day", "Martyrs' Day", "Intl. Mother Language Day", "Intl. Women's Day", "World Water Day", "Earth Day", "World Environment Day", "Intl. Yoga Day", "National Sports Day", "Teachers' Day", "World Students' Day", "National Unity Day", "Children's Day", "Human Rights Day", "National Mathematics Day", "Velu Nachiyar", "Savitribai Phule", "Swami Vivekananda", "M.G.R.", "Netaji", "Chhatrapati Shivaji", "Jayalalithaa", "Ambedkar", "Bharathidasan", "Tagore", "Kalaignar Karunanidhi", "Kannadasan", "Kamarajar", "Bal Gangadhar Tilak", "Muthulakshmi Reddy", "Rajiv Gandhi", "Mother Teresa", "V.O. Chidambaranar", "Arignar Anna", "Periyar", "Bhagat Singh", "Lal Bahadur Shastri", "Vallalar", "Abdul Kalam", "Muthuramalinga Thevar", "Sardar Patel", "Sir C.V. Raman", "Jawaharlal Nehru", "Indira Gandhi", "Rajaji", "Subramania Bharati", "Ramanujan"], "cat": {"f": "Holidays / Festivals", "v": "Fasting days", "b": "Leaders' birthdays", "e": "Important days"}, "vr": {"am": "Amavasya", "po": "Pournami", "ek": "Ekadashi", "pr": "Pradosham", "sa": "Sankatahara Chaturthi", "sh": "Shashti", "ka": "Karthigai"}, "pre": ["Default", "Vivid", "Warm", "Soft", "Black & white"]}, "hi": {"cal": "कैलेंडर", "full": "पूरा वर्ष", "cover": "मुखपृष्ठ", "up": "📁 अपलोड", "upT": "इस पृष्ठ पर तस्वीरें जोड़ें", "add": "➕ तस्वीर", "addT": "एक और तस्वीर जोड़ें", "delT": "चुनी तस्वीर हटाएँ", "img": "तस्वीर", "oth": "दूसरी तस्वीर", "zo": "छोटा करें", "zi": "बड़ा करें", "rs": "इस पृष्ठ को रीसेट करें", "drag": "तस्वीर को खींचकर खिसका सकते हैं", "empty": "📷<br>अपनी तस्वीर<br>यहाँ जोड़ें", "rm": "हटाएँ", "a1": "पहले एक तस्वीर जोड़ें।", "a2": "पहले तस्वीरें अपलोड करें।", "bd": " जयंती", "easter": "ईस्टर", "gf": "गुड फ्राइडे", "fix": ["New Year's Day", "Pongal", "Mattu Pongal", "Thiruvalluvar Day", "Uzhavar Thirunal", "Republic Day", "Tamil New Year", "May Day", "Independence Day", "Gandhi Jayanti", "Christmas", "National Youth Day", "Martyrs' Day", "Intl. Mother Language Day", "Intl. Women's Day", "World Water Day", "Earth Day", "World Environment Day", "Intl. Yoga Day", "National Sports Day", "Teachers' Day", "World Students' Day", "National Unity Day", "Children's Day", "Human Rights Day", "National Mathematics Day", "Velu Nachiyar", "Savitribai Phule", "Swami Vivekananda", "M.G.R.", "Netaji", "Chhatrapati Shivaji", "Jayalalithaa", "Ambedkar", "Bharathidasan", "Tagore", "Kalaignar Karunanidhi", "Kannadasan", "Kamarajar", "Bal Gangadhar Tilak", "Muthulakshmi Reddy", "Rajiv Gandhi", "Mother Teresa", "V.O. Chidambaranar", "Arignar Anna", "Periyar", "Bhagat Singh", "Lal Bahadur Shastri", "Vallalar", "Abdul Kalam", "Muthuramalinga Thevar", "Sardar Patel", "Sir C.V. Raman", "Jawaharlal Nehru", "Indira Gandhi", "Rajaji", "Subramania Bharati", "Ramanujan"], "cat": {"f": "छुट्टियाँ / त्योहार", "v": "व्रत", "b": "महापुरुषों की जयंती", "e": "महत्वपूर्ण दिवस"}, "vr": {"am": "अमावस्या", "po": "पूर्णिमा", "ek": "एकादशी", "pr": "प्रदोष", "sa": "संकष्टी चतुर्थी", "sh": "षष्ठी", "ka": "कार्तिकै"}, "pre": ["सामान्य", "चटकीला", "गर्म", "मुलायम", "श्वेत-श्याम"]}};
+const D2={
+ta:{emptyT:"படம் சேர்",tup:"இந்த இடத்துக்கு மட்டும் படம் பதிவேற்று / மாற்று",tclr:"இந்தப் படத்தை நீக்கு (இடம் காலியாகும்)",rotL:"90° இடப்புறம் சுழற்று",rotR:"90° வலப்புறம் சுழற்று",flip:"இடம்–வலம் புரட்டு",rsi:"இந்தப் படத்தின் அளவு, இடம், சுழற்சி, வண்ண மாற்றங்களை நீக்கு",rsiL:"↺ இந்தப் படம் மீட்டமை",ipT:"ஒவ்வொரு படத்துக்கான தனிக் கட்டுப்பாடுகளைக் காட்டு / மறை",rsT:"இந்தப் பக்கத்தின் எல்லாப் படங்களின் அளவு / இடம் / சுழற்சி / வண்ணத்தை மீட்டமை (படங்கள் நீங்காது)",br:"ஒளி",ct:"கான்ட்ராஸ்ட்",sa:"வண்ணம்",wa:"கதகதப்பு",gl:"இந்தப் படத்துக்கு மட்டும் (இடப்பக்க பொது அமைப்பை மீறும்)",tip:"🎛 ஒவ்வொரு பக்கத்துக்கும் மேலுள்ள பட்டையில் <b>படக் கட்டுப்பாடு</b> பட்டியல் உள்ளது: ஒவ்வொரு படத்தையும் தனியாக <b>📁 பதிவேற்ற / மாற்ற</b>, <b>✖ நீக்க</b>, சுழற்ற, புரட்ட, ஒளி / வண்ணம் மாற்றலாம். முதல் பக்கத்தின் 12 படங்களையும் தனித்தனியாக அமைக்கலாம் – காலி இடத்தில் சொடுக்கவும் அல்லது படக் கோப்பை அந்த இடத்தின் மேல் இழுத்து விடவும்."},
+en:{emptyT:"Add photo",tup:"Upload / replace the photo for this spot only",tclr:"Remove this photo (leaves the spot empty)",rotL:"Rotate 90° left",rotR:"Rotate 90° right",flip:"Flip left–right",rsi:"Reset this photo's zoom, position, rotation and colour changes",rsiL:"↺ Reset photo",ipT:"Show / hide the controls for each photo",rsT:"Reset zoom / position / rotation / colour of all photos on this page (photos are kept)",br:"Brightness",ct:"Contrast",sa:"Colour",wa:"Warmth",gl:"For this photo only (overrides the general settings on the left)",tip:"🎛 Every page has a <b>photo controls</b> strip above it: each photo can be <b>📁 uploaded / replaced</b>, <b>✖ removed</b>, rotated, flipped and colour-adjusted on its own. The 12 photos on the first page can each be set separately – click an empty spot or drop an image file onto it."},
+hi:{emptyT:"फोटो जोड़ें",tup:"सिर्फ़ इस जगह के लिए फोटो अपलोड / बदलें",tclr:"यह फोटो हटाएँ (जगह खाली हो जाएगी)",rotL:"90° बाएँ घुमाएँ",rotR:"90° दाएँ घुमाएँ",flip:"बाएँ–दाएँ पलटें",rsi:"इस फोटो का ज़ूम, स्थान, घुमाव और रंग बदलाव हटाएँ",rsiL:"↺ फोटो रीसेट",ipT:"हर फोटो के अलग नियंत्रण दिखाएँ / छिपाएँ",rsT:"इस पेज की सभी फोटो का ज़ूम / स्थान / घुमाव / रंग रीसेट करें (फोटो बनी रहेंगी)",br:"चमक",ct:"कंट्रास्ट",sa:"रंग",wa:"गर्माहट",gl:"केवल इस फोटो के लिए (बाईं ओर की सामान्य सेटिंग से ऊपर)",tip:"🎛 हर पेज के ऊपर <b>फोटो नियंत्रण</b> पट्टी है: हर फोटो को अलग से <b>📁 अपलोड / बदलें</b>, <b>✖ हटाएँ</b>, घुमाएँ, पलटें और रंग बदल सकते हैं। पहले पेज की 12 फोटो भी अलग-अलग सेट होती हैं – खाली जगह पर क्लिक करें या फोटो वहीं खींचकर छोड़ें।"}
+};
 let LANG=LANGS[0],D=DD.ta,ui="ta";
 const ORIG=[],ORIGP=[];
 document.querySelectorAll("[data-t]").forEach(e=>ORIG[+e.dataset.t]=e.innerHTML);
@@ -1047,7 +1109,7 @@ $("cats").innerHTML=Object.entries(CATS).map(([k,v])=>`<div class="chk"><input t
 $("vrs").innerHTML=Object.entries(VR).map(([k,v])=>`<div class="chk"><input type="checkbox" id="v-${k}" checked><label for="v-${k}">${v}</label></div>`).join("");
 document.querySelectorAll("#cats input,#vrs input,#pgBox input").forEach(c=>c.onchange=render);
 $("year").oninput=render;
-$("ylay").onchange=()=>{delete P.y;delete SEL.y;render()};
+$("ylay").onchange=()=>{dropP("y");render()};
 ["mode","theme","shape","cover","swap","lay","cell","bgp","hf","cv","cnt"].forEach(id=>$(id).onchange=render);
 ["title","hol"].forEach(id=>$(id).oninput=render);
 document.querySelectorAll(".ctrl input[type=range]").forEach(r=>r.oninput=()=>{vars();layoutAll()});
@@ -1063,31 +1125,59 @@ const pgdSet=on=>{$("pgd").close();if($("pgp").checked!==on){$("pgp").checked=on
 $("pgdYes").onclick=()=>pgdSet(true);
 $("pgdNo").onclick=()=>pgdSet(false);
 $("pgdX").onclick=()=>$("pgd").close();
-$("resetall").onclick=()=>{Object.keys(P).forEach(k=>delete P[k]);render()};
-const pg=$("pages"); let pk=null;
-function refreshTb(k){const el=document.querySelector(`.tb[data-k="${k}"]`);if(el)el.outerHTML=tb(k,el.dataset.l)}
+$("resetall").onclick=()=>{Object.keys(P).forEach(k=>dropP(k));render()};
+const pg=$("pages"); let pk=null,pj=null;
+function refreshTb(k){const el=document.querySelector(`.tbw[data-k="${k}"]`);if(el)el.outerHTML=tb(k,el.dataset.l)}
 function sync(k){const j=SEL[k]||0,el=document.querySelector(`.ph-i[data-k="${k}"][data-j="${j}"]`);if(el)layout(el);const r=document.querySelector(`.pz[data-k="${k}"]`);if(r)r.value=Math.round(pst(k,j).zm*100)}
+function selTile(k,j){SEL[k]=j;document.querySelectorAll(`.tl[data-k="${k}"]`).forEach(t=>t.classList.toggle("sel",+t.dataset.j===j&&t.classList.contains("multi")));refreshTb(k)}
+/* இந்த இடத்துக்கு மட்டும் பதிவேற்றம் (பொதுப் படக்குழுவை மாற்றாது) */
+function loadOwn(fl,cb){const out=[];let n=fl.length;fl.forEach((f,q)=>{const o={url:URL.createObjectURL(f),a:1.5},im=new Image();out[q]=o;const d=()=>{if(--n===0)cb(out)};im.onload=()=>{o.a=im.naturalWidth/im.naturalHeight||1.5;d()};im.onerror=d;im.src=o.url})}
+function setOwn(k,j,im){const t=T(k,j);if(t.img&&t.img!==im)URL.revokeObjectURL(t.img.url);t.img=im;delete t.none;delete t.i;GEO.forEach(f=>delete t[f])}
+function placeOwn(k,j0,list){
+  T(k,0);const o=P[k];
+  if(k==="y"&&posterOn()){const s0=j0??(SEL[k]||0);list.slice(0,12).forEach((im,q)=>setOwn(k,(s0+q)%12,im));SEL[k]=s0;return}
+  let first=null;
+  if(j0!=null){setOwn(k,j0,list[0]);first=j0;list.slice(1).forEach(im=>{if(o.tiles.length<9){o.tiles.push({});setOwn(k,o.tiles.length-1,im)}})}
+  else list.forEach(im=>{let e=o.tiles.findIndex((_,j)=>!imgOf(k,j));if(e<0){if(o.tiles.length>=9)return;o.tiles.push({});e=o.tiles.length-1}setOwn(k,e,im);if(first===null)first=e});
+  if(first!==null)SEL[k]=first;
+}
 pg.addEventListener("click",e=>{
+  const em=e.target.closest(".emp");
+  if(em&&!e.target.closest("[data-a]")){pk=em.dataset.k;pj=+em.dataset.j;$("pfile").click();return}
+  const ic=e.target.closest(".ic");
+  if(ic&&!e.target.closest("[data-a]")){selTile(ic.dataset.k,+ic.dataset.j);return}
   const b=e.target.closest("[data-a]");if(!b)return;
-  const k=b.dataset.k,a=b.dataset.a,j=SEL[k]||0,n=imgs.length,c=tcount(k);
+  const k=b.dataset.k,a=b.dataset.a,hasJ=b.dataset.j!==undefined,n=imgs.length,c=tcount(k),poster=k==="y"&&posterOn(),j=hasJ?+b.dataset.j:(SEL[k]||0);
+  if(hasJ&&(SEL[k]||0)!==j)selTile(k,j);
   if(a==="zi"||a==="zo"){T(k,j).zm=cl(pst(k,j).zm+(a==="zi"?.1:-.1),1,4);sync(k)}
-  else if(a==="rs"){delete P[k];delete SEL[k];render()}
-  else if(a==="up"){pk=k;$("pfile").click()}
-  else if(!n){alert(D.a2)}
-  else if(a==="prev"||a==="next"){T(k,j).i=(((pst(k,j).i+(a==="next"?1:-1))%n)+n)%n;render()}
-  else if((a==="add"||a==="del")&&k==="y"&&posterOn()){return}
-  else if(a==="add"){if(c>=9)return;T(k,0);P[k].tiles.push({i:(pst(k,c-1).i+1)%n});SEL[k]=c;render()}
-  else if(a==="del"){if(c<2)return;T(k,0);P[k].tiles.splice(j,1);SEL[k]=0;render()}
+  else if(a==="rs"){const o=P[k];if(o&&o.tiles)o.tiles.forEach(t=>ADJ.forEach(f=>delete t[f]));render()}
+  else if(a==="up"){pk=k;pj=null;$("pfile").click()}
+  else if(a==="tup"){pk=k;pj=j;$("pfile").click()}
+  else if(a==="ip"){OPEN[k]=!IPO(k);refreshTb(k)}
+  else if(a==="rotl"||a==="rotr"){T(k,j).rot=(((pst(k,j).rot+(a==="rotr"?90:-90))%360)+360)%360;sync(k)}
+  else if(a==="flip"){T(k,j).fl=!pst(k,j).fl;sync(k)}
+  else if(a==="rsi"){const t=T(k,j);ADJ.forEach(f=>delete t[f]);refreshTb(k);sync(k)}
+  else if(a==="tclr"){const t=T(k,j);if(t.img){URL.revokeObjectURL(t.img.url);delete t.img}delete t.i;GEO.forEach(f=>delete t[f]);t.none=true;SEL[k]=j;render()}
+  else if(a==="prev"||a==="next"){if(!n){alert(D.a2);return}const t=T(k,j),i0=pst(k,j).i;if(t.img){URL.revokeObjectURL(t.img.url);delete t.img}delete t.none;t.i=(((i0+(a==="next"?1:-1))%n)+n)%n;render()}
+  else if((a==="add"||a==="del")&&poster){return}
+  else if(a==="add"){if(c>=9)return;T(k,0);P[k].tiles.push(n?{i:(pst(k,c-1).i+1)%n}:{});SEL[k]=c;render()}
+  else if(a==="del"){if(c<2)return;T(k,0);const t=P[k].tiles[j];if(t&&t.img)URL.revokeObjectURL(t.img.url);P[k].tiles.splice(j,1);SEL[k]=0;render()}
 });
-$("pfile").onchange=e=>{const k=pk;addFiles(e.target.files,idx=>{
-  if(k==="y"&&posterOn()){T(k,0);const s0=SEL[k]||0;idx.forEach((im,q)=>{T(k,(s0+q)%12).i=im});return}
-  const o=P[k]=P[k]||{};o.tiles=(o.tiles||[]).concat(idx.map(i=>({i}))).slice(0,9);SEL[k]=Math.min(o.tiles.length-1,(SEL[k]||0));});e.target.value=""};
-pg.addEventListener("input",e=>{if(!e.target.classList.contains("pz"))return;const k=e.target.dataset.k;T(k,SEL[k]||0).zm=e.target.value/100;sync(k)});
+$("pfile").onchange=e=>{const k=pk,j0=pj,fl=[...e.target.files].filter(f=>f.type.startsWith("image/"));e.target.value="";if(!k||!fl.length)return;loadOwn(fl,list=>{placeOwn(k,j0,list);render()})};
+/* படக் கோப்பை நேரடியாக ஒரு படத்தின் மேல் இழுத்து விட்டும் பதிவேற்றலாம் */
+pg.addEventListener("dragover",e=>{if(e.target.closest(".ph-i")&&[...(e.dataTransfer?.types||[])].includes("Files"))e.preventDefault()});
+pg.addEventListener("drop",e=>{const el=e.target.closest(".ph-i");if(!el)return;e.preventDefault();const fl=[...e.dataTransfer.files].filter(f=>f.type.startsWith("image/"));if(!fl.length)return;const k=el.dataset.k,j=+el.dataset.j;loadOwn(fl,list=>{placeOwn(k,j,list);render()})});
+pg.addEventListener("input",e=>{
+  const t=e.target,k=t.dataset.k;
+  if(t.classList.contains("pz")){T(k,SEL[k]||0).zm=t.value/100;sync(k)}
+  else if(t.classList.contains("pa")){T(k,SEL[k]||0)[t.dataset.f]=+t.value;t.nextElementSibling.textContent=t.value+"%";sync(k)}
+});
 let dr=null;
 pg.addEventListener("pointerdown",e=>{
   const el=e.target.closest(".ph-i");if(!el)return;
   const k=el.dataset.k,j=+el.dataset.j;
-  if((SEL[k]||0)!==j){SEL[k]=j;document.querySelectorAll(`.tl[data-k="${k}"]`).forEach(t=>t.classList.toggle("sel",+t.dataset.j===j&&t.classList.contains("multi")));refreshTb(k)}
+  if((SEL[k]||0)!==j)selTile(k,j);
+  if(el.classList.contains("emp"))return;
   const s=pst(k,j);dr={el,k,j,x:e.clientX,y:e.clientY,fx:s.fx,fy:s.fy,r:el.getBoundingClientRect()};
   el.setPointerCapture(e.pointerId);el.classList.add("g");e.preventDefault();
 });
@@ -1099,7 +1189,7 @@ pg.addEventListener("pointermove",e=>{
 });
 ["pointerup","pointercancel"].forEach(t=>pg.addEventListener(t,()=>{if(dr){dr.el.classList.remove("g");dr=null}}));
 pg.addEventListener("wheel",e=>{
-  const el=e.target.closest(".ph-i");if(!el)return;
+  const el=e.target.closest(".ph-i");if(!el||el.classList.contains("emp"))return;
   e.preventDefault();const k=el.dataset.k,j=+el.dataset.j;T(k,j).zm=cl(pst(k,j).zm-e.deltaY/600,1,4);SEL[k]=j;sync(k);
 },{passive:false});
 addEventListener("resize",fit); fit(); initLang();
