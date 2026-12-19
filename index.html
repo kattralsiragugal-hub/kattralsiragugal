@@ -541,7 +541,9 @@ html,body{overflow-x:hidden}
 .tcr button.dmo,.tcr button.dmo:hover,.tcr button.dmo:active{background:#d90429!important;color:#fff!important;border:3px solid #ff9933;text-shadow:none!important}
 .tcr button.edt,.tcr button.edt:hover,.tcr button.edt:active{background:#fff!important;color:#0d47a1!important;border:3px solid #1565c0;text-shadow:none!important}
 .tcr button.tch,.tcr button.tch:hover,.tcr button.tch:active{background:#2e9e44!important;color:#fff!important;border:3px solid #1b7a32;text-shadow:none!important}
-.tcr button.dmo:hover,.tcr button.edt:hover,.tcr button.tch:hover{filter:brightness(1.08)}
+.tcr button.mpb,.tcr button.mpb:hover,.tcr button.mpb:active{background:linear-gradient(180deg,#ffb74d 0%,#ef6c00 100%)!important;color:#fff!important;border:3px solid #ffe45e;text-shadow:0 1px 2px rgba(0,0,0,.45)!important}
+.tcr button.mph{background:#fff!important;color:#333!important;border:1px solid #bbb!important;font-size:12px!important;padding:2px!important}
+.tcr button.dmo:hover,.tcr button.edt:hover,.tcr button.tch:hover,.tcr button.mpb:hover{filter:brightness(1.08)}
 /* outline colour blink (border colour + glow in the same colour) */
 @keyframes blkDmo{0%,49%{border-color:#ff9933;box-shadow:0 0 10px 3px rgba(255,153,51,.85)}50%,100%{border-color:#fff3d6;box-shadow:0 2px 6px rgba(0,0,0,.25)}}
 @keyframes blkEdt{0%,49%{border-color:#1565c0;box-shadow:0 0 10px 3px rgba(21,101,192,.85)}50%,100%{border-color:#ffffff;box-shadow:0 2px 6px rgba(0,0,0,.2)}}
@@ -662,6 +664,19 @@ html body:not(#b3d) #toolsX{--b1:#ff9a8b;--b2:#ff3d6e;--bd:#b81d3f;--tx:#fff;--t
 .hmenu .hm-i.hm-w small{font-weight:600}
 html body:not(#b3d) .hm-i.hm-f.hm-w{--b1:#e0a8ff;--b2:#8a2be2;--bd:#4b1496;--tx:#fff;--glow:rgba(190,120,255,.95)}
 .hmenu .hm-i.hm-f.hm-w{background:linear-gradient(135deg,#7b2ff7 0%,#f107a3 100%)!important;color:#fff!important;border:3px solid #ffe45e;box-shadow:0 0 0 2px #7b2ff7,0 4px 12px rgba(241,7,163,.5);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+/* Kattral Siragugal Education Radio */
+html body:not(#b3d) .hmenu .hm-i.hm-f.hm-rd,.hmenu .hm-i.hm-f.hm-rd{background:linear-gradient(135deg,#0e4f66 0%,#1f9bb0 100%)!important;color:#fff!important;border:3px solid #ffd54a;box-shadow:0 0 0 2px #0e4f66,0 4px 12px rgba(14,79,102,.5);text-shadow:0 1px 2px rgba(0,0,0,.45);line-height:1.35}
+.rad-p{background:linear-gradient(135deg,#0e4f66,#1f7a8c);color:#fff;border-radius:18px;padding:16px;margin:12px 0;text-align:center;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.rad-n{font-size:13px;opacity:.9}.rad-t{font-size:20px;font-weight:800;margin:4px 0 10px;min-height:1.6em}
+.rad-b{width:74px;height:74px;border-radius:50%;border:0;background:#fff;color:#0e4f66;font-size:32px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.rad-p.on .rad-b{background:#f4a52b;color:#222}
+.rad-r{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:12px;font-size:13px;flex-wrap:wrap}.rad-r input[type=range]{width:110px}
+.rad-m{font-size:13px;margin-top:8px;min-height:1.2em}
+.rad-i{cursor:pointer;display:block}.rad-i.cur{outline:2px solid #e5484d}
+.rad-live{background:#e5484d;color:#fff;border-radius:99px;font-size:11px;padding:2px 9px;margin-left:6px;white-space:nowrap}
+.rad-d audio,.rad-d video,.rad-d img{width:100%;max-width:100%;border-radius:10px;margin-top:6px}
+.rad-rs{border-top:1px solid rgba(128,128,128,.3);padding:8px 0}
+.rad-f{text-align:center;font-size:12px;opacity:.75;margin-top:22px}
 .hmenu .hm-i.hm-f.hm-w:hover,.hmenu .hm-i.hm-f.hm-w:active{background:linear-gradient(135deg,#9553ff 0%,#ff3cc0 100%)!important;filter:none}
 /* hover blink in the button's own purple-pink colour (same style as the other three buttons) */
 @keyframes blkWl{0%,49%{border-color:#f107a3;box-shadow:0 0 10px 3px rgba(241,7,163,.85),0 0 18px 6px rgba(123,47,247,.6)}50%,100%{border-color:#ffe45e;box-shadow:0 2px 6px rgba(0,0,0,.25)}}
@@ -1104,7 +1119,8 @@ function hmFour(){/* 4 buttons shown on the RIGHT of the Notification box */
  const fb=shBox(`<button type="button" class="hm-i hm-f" onclick="openForms()">📝 ALL FORMS - own creation.</button>`,'shForms'),frm=adm?`<div class="hm-r${hc('allforms')}">${fb}${hideBtn('allforms')}</div>`:(isHid('allforms')?'':fb);
  const wb=shBox(`<button type="button" class="hm-i hm-f hm-w" onclick="go(['wlinks'])">🔗 Website and Mobile App Links</button>`,'shWl'),wlk=adm?`<div class="hm-r${hc('wlinks')}">${wb}${hideBtn('wlinks')}</div>`:(isHid('wlinks')?'':wb);
  const pcb=shBox(`<button type="button" class="hm-i hm-f hm-pc" onclick="openPosterCert()">🎨 🆔 ID Card, Poster and Certificate creation</button>`,'shPc'),pcr=adm?`<div class="hm-r${hc('pcreate')}">${pcb}${hideBtn('pcreate')}</div>`:(isHid('pcreate')?'':pcb);
- return morn+frm+wlk+pcr}
+const rb=shBox(`<button type="button" class="hm-i hm-f hm-rd" onclick="go(['radio'])">📻 Kattral Siragugal Education Radio<br>கற்றல் சிறகுகள் கல்வி வானொலி</button>`,'shRadio'),rad=adm?`<div class="hm-r${hc('radio')}">${rb}${hideBtn('radio')}</div>`:(isHid('radio')?'':rb);
+return rad+frm+wlk+pcr}
 function menuRow(){
  const adm=isAdmin(),std=navOk('video')?stdNames():[];
  const hc=k=>adm&&isHid(k)?' hm-hid':'';
@@ -1159,6 +1175,82 @@ function wlinksView(){
  const L=wlList(),adm=isAdmin();
  const rows=L.map((x,i)=>`<div class="item"><strong>${wlIco(x.u)} ${esc(x.t)}<br><a href="${esc(x.u)}" target="_blank" rel="noopener" style="font-size:13px;font-weight:600;word-break:break-all">${esc(x.u)}</a></strong><div class="sh"><a class="btn sm" style="text-decoration:none;display:inline-block" href="${esc(x.u)}" target="_blank" rel="noopener">⬇ Open / Download</a><button type="button" class="btn sm" onclick="wlCopy(${i})">📋 Copy</button><span style="font-weight:800;font-size:13px;align-self:center">📤 Share:</span>${wlIcons(i)}${adm?`<button type="button" class="btn sm" onclick="wlMove(${i},-1)">▲</button><button type="button" class="btn sm" onclick="wlMove(${i},1)">▼</button><button type="button" class="btn sm" onclick="wlEdit(${i})">Edit</button><button type="button" class="btn sm rd" onclick="wlDel(${i})">Delete</button>`:''}</div></div>`).join('');
  shell(`<div class="crumb"><button class="btn sm dk" onclick="go([])">← Back</button><h2>🔗 Website and Mobile App Links</h2></div><div class="item" style="font-weight:700;background:#fff7ec">கற்றல் சிறகுகள் Website மற்றும் Mobile App-ஐ பதிவிறக்கம் செய்து அனைவரும் பயன்படுத்துங்கள்.</div>${rows||'<div class="empty">Links will be added soon.</div>'}${adm?'<p><button type="button" class="btn" onclick="wlAdd()">+ Add link</button></p>':''}`)}
+/* ===== Kattral Siragugal Education Radio (data: db.folders['__radio'], synced with the site) ===== */
+const RAD={a:new Audio(),on:false,pid:null,pl:[],i:0,open:null,vol:1,sl:null,msg:'',title:''};
+function radList(){const a=(db.folders||{})['__radio'];return Array.isArray(a)?a.map(x=>{try{return typeof x==='string'?JSON.parse(x):x}catch(e){return null}}).filter(x=>x&&x.id&&x.t&&x.n):[]}
+function radSave(a){db.folders['__radio']=a.map(x=>JSON.stringify(x));save();render()}
+const radMin=t=>{const p=String(t||'0:0').split(':');return (+p[0]||0)*60+(+p[1]||0)};
+function radFmt(t){const p=String(t).split(':');let h=+p[0]||0;const m=+p[1]||0,ap=h>=12?'பிற்பகல்':'முற்பகல்';h=h%12||12;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' '+ap}
+function radSorted(){return radList().sort((a,b)=>radMin(a.t)-radMin(b.t))}
+function radCur(){const s=radSorted();if(!s.length)return null;const d=new Date(),n=d.getHours()*60+d.getMinutes();let c=s[s.length-1];for(const p of s)if(radMin(p.t)<=n)c=p;return c}
+function radDrive(u){const m=/drive\.google\.com/.test(u)&&(String(u).match(/\/d\/([\w-]+)/)||String(u).match(/[?&]id=([\w-]+)/));return m?m[1]:null}
+function radUrl(r){const d=radDrive(r.u);return d?'https://drive.google.com/uc?export=download&id='+d:r.u}
+const radPlayable=r=>r.k==='a'||r.k==='v';
+function radioView(){
+ const adm=isAdmin();
+ shell(`<div class="crumb"><button class="btn sm dk" onclick="go([])">← Back</button><h2>📻 கற்றல் சிறகுகள் கல்வி வானொலி</h2></div>
+ <div class="rad-p${RAD.on?' on':''}" id="radP"><div class="rad-n" id="radClk"></div><div class="rad-t" id="radT"></div><button type="button" id="radPlay" class="rad-b" aria-label="Play / Pause" onclick="radToggle()">${RAD.on?'⏸':'▶'}</button>
+ <div class="rad-r">🔊 <input type="range" min="0" max="1" step="0.05" value="${RAD.vol}" oninput="radVol(this.value)"> ⏲️ <select onchange="radSleep(this.value)"><option value="0">தூக்க நேரம்: இல்லை</option><option value="15">15 நிமிடம்</option><option value="30">30 நிமிடம்</option><option value="60">60 நிமிடம்</option></select></div><div class="rad-m" id="radM"></div></div>
+ ${adm?'<p><button type="button" class="btn" onclick="radAdd()">+ நிகழ்ச்சி சேர்</button></p>':''}
+ <h3>📅 இன்றைய நிகழ்ச்சி நிரல்</h3><div id="radL"></div><div id="radD"></div>
+ <p class="rad-f">Create: ©kattral siragugal - Ayan Saravanan</p>`);
+ radPaint();radMsg(RAD.msg)}
+function radMsg(t){RAD.msg=t||'';const e=document.getElementById('radM');if(e)e.textContent=RAD.msg}
+function radTick(){
+ const c=radCur(),L=document.getElementById('radL'),clk=document.getElementById('radClk'),t=document.getElementById('radT');
+ if(clk)clk.textContent='இப்போது: '+new Date().toLocaleTimeString('ta-IN',{hour:'2-digit',minute:'2-digit'});
+ if(t)t.textContent=RAD.on?RAD.title:(c?c.n:'நிகழ்ச்சி இல்லை');
+ if(L){const s=radSorted();L.innerHTML=s.length?s.map(p=>`<div class="item rad-i${c&&c.id===p.id?' cur':''}" onclick="radOpen('${esc(p.id)}')"><strong>${radFmt(p.t)}</strong> &nbsp; ${esc(p.n)}${c&&c.id===p.id?'<span class="rad-live">● ஒலிபரப்பில்</span>':''}</div>`).join(''):'<div class="empty">நிகழ்ச்சிகள் விரைவில் சேர்க்கப்படும்.</div>'}}
+function radPaint(){radTick();radDetail()}
+function radDetail(){
+ const d=document.getElementById('radD');if(!d)return;
+ const p=radList().find(x=>x.id===RAD.open);if(!p){d.innerHTML='';return}
+ const adm=isAdmin(),rs=p.r||[],id=esc(p.id);
+ const body=rs.map((r,i)=>{const u=esc(radUrl(r));let v;
+  if(r.k==='a')v=`<audio controls preload="none" src="${u}"></audio>`;else if(r.k==='v')v=`<video controls preload="none" src="${u}"></video>`;else if(r.k==='i')v=`<img src="${u}" alt="${esc(r.n)}">`;else v=`<a href="${esc(r.u)}" target="_blank" rel="noopener">📄 திற / பதிவிறக்கு</a>`;
+  return `<div class="rad-rs"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(r.n)}</span>${adm?`<button type="button" class="hm-e hm-x" title="Delete" onclick="radResDel('${id}',${i})">🗑</button>`:''}</div>${v}</div>`}).join('');
+ d.innerHTML=`<div class="item rad-d"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>${radFmt(p.t)} - ${esc(p.n)}</strong><button type="button" class="btn sm dk" onclick="radOpen('${id}')">✕</button></div><h4>📚 நிகழ்ச்சி வளங்கள்</h4>${body||'<div class="empty">வளங்கள் இன்னும் சேர்க்கப்படவில்லை.</div>'}${adm?`<p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" onclick="radPick()">⬆️ கோப்பு பதிவேற்று</button><input type="file" id="radF" hidden accept="audio/*,video/*,image/*,.pdf" onchange="radUp('${id}',this)"><button type="button" class="btn sm" onclick="radResAdd('${id}')">+ இணைப்பு சேர்</button><span id="radUs" class="msg"></span><button type="button" class="btn sm" onclick="radEdit('${id}')">✎ நிகழ்ச்சியைத் திருத்து</button><button type="button" class="btn sm" onclick="radDel('${id}')">🗑 நிகழ்ச்சியை நீக்கு</button></p>`:''}</div>`}
+function radOpen(id){RAD.open=RAD.open===id?null:id;radDetail();const d=document.getElementById('radD');if(d&&RAD.open)d.scrollIntoView({behavior:'smooth',block:'nearest'})}
+function radTimeAsk(def){const t=prompt('நிகழ்ச்சி நேரம் (24 மணி வடிவம் HH:MM), எ.கா. 09:30 அல்லது 14:15',def||'');if(t===null)return null;const m=t.trim().match(/^(\d{1,2}):(\d{2})$/);if(!m||+m[1]>23||+m[2]>59){alert('நேரம் HH:MM வடிவில் இருக்க வேண்டும்');return null}return m[1].padStart(2,'0')+':'+m[2]}
+function radAdd(){if(!isAdmin())return;const t=radTimeAsk();if(!t)return;const n=(prompt('நிகழ்ச்சியின் பெயர்:','')||'').replace(/\s+/g,' ').trim();if(!n)return;const a=radList();const id='r'+Date.now().toString(36);a.push({id,t,n,r:[]});RAD.open=id;radSave(a)}
+function radEdit(id){if(!isAdmin())return;const a=radList(),p=a.find(x=>x.id===id);if(!p)return;const t=radTimeAsk(p.t);if(!t)return;const n=(prompt('நிகழ்ச்சியின் பெயர்:',p.n)||'').trim();if(!n)return;p.t=t;p.n=n;radSave(a)}
+function radDel(id){if(!isAdmin())return;const a=radList(),p=a.find(x=>x.id===id);if(!p||!confirm('"'+p.n+'" நிகழ்ச்சியை நீக்கவா?'))return;if(RAD.open===id)RAD.open=null;radSave(a.filter(x=>x.id!==id))}
+function radResAdd(id){if(!isAdmin())return;const a=radList(),p=a.find(x=>x.id===id);if(!p)return;
+ const u=(prompt('Google Drive பகிர்வு இணைப்பு (Anyone with the link) அல்லது நேரடி URL:','')||'').trim();if(!/^https?:\/\//i.test(u)){if(u)alert('சரியான http/https இணைப்பைக் கொடுக்கவும்');return}
+ const n=(prompt('வளத்தின் பெயர்:','')||'').replace(/\s+/g,' ').trim();if(!n)return;
+ const e=(u.split('?')[0].split('.').pop()||'').toLowerCase(),def=/^(mp3|m4a|wav|ogg|aac)$/.test(e)?'1':/^(mp4|webm)$/.test(e)?'2':/^(jpe?g|png|gif|webp)$/.test(e)?'3':radDrive(u)?'1':'4';
+ const c=(prompt('வகை: 1 = ஒலி (வானொலியில் ஒலிபரப்பாகும்), 2 = வீடியோ, 3 = படம், 4 = PDF / பிற கோப்பு',def)||'').trim();if(!'1234'.includes(c)||!c)return;
+ p.r=(p.r||[]).concat({n,u,k:{'1':'a','2':'v','3':'i','4':'f'}[c]});RAD.open=id;radSave(a)}
+function radPick(){if(!isAdmin())return;const e=document.getElementById('radF');if(e)e.click()}
+async function radUp(id,inp){
+ if(!isAdmin()||!inp.files||!inp.files[0])return;const f=inp.files[0];inp.value='';const us=document.getElementById('radUs');
+ const say=t=>{if(us)us.textContent=t};
+ if(!REMOTE){alert('கோப்பைப் பதிவேற்ற இணையத் தரவுத்தளம் இணைந்திருக்க வேண்டும். தற்போது "+ இணைப்பு சேர்" மூலம் Drive இணைப்பைச் சேர்க்கவும்.');return}
+ if(f.size>25*1048576){alert('கோப்பு 25 MB-ஐ விட பெரியது. Google Drive-இல் பதிவேற்றி (Anyone with the link) "+ இணைப்பு சேர்" மூலம் சேர்க்கவும்.');return}
+ say('⏳ பதிவேற்றுகிறது… காத்திருக்கவும்');
+ try{
+  const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(f)});
+  const r=await api('upload',{name:me.name,role:me.role,pw:me.pw,fn:f.name,mime:f.type||'application/octet-stream',b64});
+  if(!r.ok)throw new Error(r.err);
+  const a=radList(),p=a.find(x=>x.id===id);if(!p)return;const t=f.type||'';
+  p.r=(p.r||[]).concat({n:f.name,u:'https://drive.google.com/file/d/'+r.id+'/view',k:t.startsWith('audio')?'a':t.startsWith('video')?'v':t.startsWith('image')?'i':'f'});
+  RAD.open=id;radSave(a)
+ }catch(e){say('❌ பதிவேற்றம் தோல்வி: '+(e.message||'இணையத்தைச் சரிபார்க்கவும்'))}}
+function radResDel(id,i){if(!isAdmin())return;const a=radList(),p=a.find(x=>x.id===id);if(!p||!p.r||!p.r[i]||!confirm('இந்த வளத்தை நீக்கவா?'))return;p.r.splice(i,1);RAD.open=id;radSave(a)}
+/* ---- ஒலிபரப்பு இயக்கி: நேரத்துக்கு ஏற்ற நிகழ்ச்சி தொடர்ந்து ஒலிக்கும் ---- */
+function radStart(p){
+ RAD.pid=p?p.id:null;RAD.pl=p?(p.r||[]).filter(radPlayable):[];RAD.i=0;RAD.title=p?p.n:'நிகழ்ச்சி இல்லை';radTick();
+ if(!p){radMsg('நிகழ்ச்சி நிரல் காலியாக உள்ளது');return}
+ if(!RAD.pl.length){RAD.a.pause();radMsg('இந்த நிகழ்ச்சிக்கு ஒலிக்கோப்பு இல்லை. அடுத்த நிகழ்ச்சிக்காகக் காத்திருக்கிறது…');return}
+ radTrack()}
+function radTrack(){const r=RAD.pl[RAD.i%RAD.pl.length];RAD.a.src=radUrl(r);radMsg('🎧 '+r.n);RAD.a.play().catch(()=>radMsg('ஒலிக்க முடியவில்லை — மீண்டும் ▶ அழுத்தவும்'))}
+RAD.a.onended=()=>{if(RAD.on){RAD.i++;radTrack()}};
+RAD.a.onerror=()=>{if(RAD.on&&RAD.pl.length>1){RAD.i++;setTimeout(radTrack,800)}};
+function radBtn(){const b=document.getElementById('radPlay'),p=document.getElementById('radP');if(b)b.textContent=RAD.on?'⏸':'▶';if(p)p.classList.toggle('on',RAD.on)}
+function radToggle(){if(RAD.on){RAD.on=false;RAD.a.pause();radMsg('');radBtn();radTick();return}RAD.on=true;radBtn();radStart(radCur())}
+function radVol(v){RAD.vol=+v;RAD.a.volume=RAD.vol}
+function radSleep(m){clearTimeout(RAD.sl);m=+m;if(m)RAD.sl=setTimeout(()=>{RAD.on=false;RAD.a.pause();radMsg('');radBtn();radTick()},m*60000)}
+setInterval(()=>{if(RAD.on){const c=radCur();if(c&&c.id!==RAD.pid)radStart(c)}radTick()},15000);
 function toggleDD(e){e.stopPropagation();const d=e.currentTarget.parentNode,o=d.classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o)}
 document.addEventListener('click',()=>{document.querySelectorAll('.dd.open').forEach(d=>{d.classList.remove('open');const b=d.querySelector('.dd-t');b&&b.setAttribute('aria-expanded','false')})});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.dd.open').forEach(d=>d.classList.remove('open'))});
@@ -1441,9 +1533,10 @@ function render(){
  if(me)authOpen=false;
  if(!me&&authOpen){$('#clkL').innerHTML='';$('#clkR').innerHTML='';$('#tcr').innerHTML='';return authView()}
  let s=cur[0];
- if(s&&s!=='home'&&s!=='morning'&&s!=='wlinks'&&s!=='upl'&&s!=='demo'&&s!=='about'&&s!=='contact'&&s!=='privacy'&&s!=='terms'&&(!NAV.some(n=>n[0]===s)||!navOk(s))){cur=[];s=undefined}
+ if(s&&s!=='home'&&s!=='morning'&&s!=='wlinks'&&s!=='radio'&&s!=='upl'&&s!=='demo'&&s!=='about'&&s!=='contact'&&s!=='privacy'&&s!=='terms'&&(!NAV.some(n=>n[0]===s)||!navOk(s))){cur=[];s=undefined}
  if(s==='morning'&&!isAdmin()&&isHid('morning')){cur=[];return home()}
- if(s==='wlinks'){if(!isAdmin()&&isHid('wlinks')){cur=[];return home()}return wlinksView()}
+ if(s==='radio'){if(!isAdmin()&&isHid('radio')){cur=[];return home()}return radioView()}
+if(s==='wlinks'){if(!isAdmin()&&isHid('wlinks')){cur=[];return home()}return wlinksView()}
  if(s==='video'&&cur[1]&&!isAdmin()&&isHid('std:'+cur[1])){cur=[];return home()}
  if(s==='about'||s==='contact')return bView(s);if(s==='privacy'||s==='terms')return polView(s);if(s==='upl')return(me&&(me.admin||me.role==='TEACHER'))?uplView():(cur=[],home());
  if(s==='morning')return morning();
@@ -3778,7 +3871,7 @@ async function dl(i){
 /* ---- view counter: VIDEO LESSONS, LESSON INTRACTIVE CONTENT, EXAM VIDEOS, ONLINE WORK SHEET, WORK SHEET (Pdf) ---- */
 const VIEW_SECS=['video','inter','cvid','tet','conl','work','cwork','demo'];
 /* every section that lists uploaded files / videos shows its view count to everyone */
-const VIEW_NO=['home','cal','att','morning','upl','about','contact','privacy','terms','wlinks'];
+const VIEW_NO=['home','cal','att','morning','upl','about','contact','privacy','terms','wlinks','radio'];
 const viewSec=s=>!!s&&!VIEW_NO.includes(s);
 /* Paste the Web App URL of ViewCounter_Code.gs here so that ALL visitors see one shared count per file / video */
 const VIEW_API='';
@@ -3836,6 +3929,7 @@ function shPc(w){shareVia(w,siteBase()+'#postercert','ID Card, Poster and Certif
 function shMorn(w){shareVia(w,pageLink(['morning']),'School Morning Prayer Activities - கற்றல் சிறகுகள்')}
 function shTr(w){shareVia(w,pageLink(['video']),'TEACHING RESOURCES - கற்றல் சிறகுகள்')}
 function shWl(w){shareVia(w,pageLink(['wlinks']),'Website and Mobile App Links - கற்றல் சிறகுகள்')}
+function shRadio(w){shareVia(w,pageLink(['radio']),'கற்றல் சிறகுகள் கல்வி வானொலி - Kattral Siragugal Education Radio')}
 /* Home buttons: small arrow on the button -> opens WhatsApp / Facebook / Instagram / X / Telegram share icons */
 function shBox(btn,fn){return '<span class="hm-sw">'+btn+'<button type="button" class="hm-sa" title="Share (WhatsApp, Facebook, Instagram, X, Telegram)" aria-label="Share" aria-expanded="false" onclick="shTog(event,this)">↗</button><span class="hm-sp">'+MSH.replace(/shMorn\('(\w+)'\)/g,function(m,w){return fn+"('"+w+"')"})+'</span></span>'}
 function shClose(){document.querySelectorAll('.hm-sw.open').forEach(function(x){x.classList.remove('open');var a=x.querySelector('.hm-sa');if(a)a.setAttribute('aria-expanded','false')})}
@@ -4105,6 +4199,9 @@ function extras(){
    if(!show){if(ex)ex.remove()}
    else if(!ex){t.style.flexWrap='nowrap';t.style.gap='6px';t.insertAdjacentHTML('afterbegin','<button type="button" class="upl dmo" onclick="go([\'demo\'])">🎬 கற்றல் சிறகுகள் இணையதளப் பயன்பாடு குறித்த காணொளி'+(isAdmin()?'<br><small>வீடியோ பதிவேற்றம் செய்ய (Demo)</small>':'')+'</button>')}}
  {const t2=$('#tcr');if(t2){const sh=!(!me&&authOpen)&&!ab&&!nh,ed=t2.querySelector('.edt');if(!sh){if(ed)ed.remove()}else if(!ed){const d=t2.querySelector('.dmo'),h='<button type="button" class="upl edt" onclick="openTools()">🛠️ EDITING TOOL<br><small>PDF • Image • Calculator • Text • Watermark</small></button>';d?d.insertAdjacentHTML('afterend',h):t2.insertAdjacentHTML('afterbegin',h)}}}
+ {const t3=$('#tcr');if(t3){const sh=!(!me&&authOpen)&&!ab&&!nh&&(isAdmin()||!isHid('morning')),mp=t3.querySelector('.mpb');
+   if(!sh){if(mp){const w=mp.closest('.tsw');(w||mp).remove();const hb=t3.querySelector('.mph');if(hb)hb.remove()}}
+   else if(!mp){t3.insertAdjacentHTML('beforeend','<button type="button" class="upl mpb" onclick="go([\'morning\'])">🌅 School Morning Prayer Activities'+(isAdmin()&&isHid('morning')?'<br><small>(Hidden)</small>':'')+'</button>'+(isAdmin()?hideBtn('morning',' mph'):''))}}}
  const f=$('#ft');if(f){const so=blks('contact').filter(b=>/link|whatsapp|email/.test(b.y)).map(b=>`<span style="margin:0 8px">${BI[b.y]} ${bBody(b)}</span>`).join('');
   f.innerHTML=`<div style="text-align:center;padding:16px 10px calc(16px + env(safe-area-inset-bottom));background:var(--navy);color:#fff;font-size:14px"><button type="button" class="nv" style="background:none;border:0;color:#ffc000;font:inherit;font-weight:700;cursor:pointer" onclick="go(['about'])">ABOUT US</button> | <button type="button" class="nv" style="background:none;border:0;color:#ffc000;font:inherit;font-weight:700;cursor:pointer" onclick="go(['contact'])">CONTACT</button> | <button type="button" class="nv" style="background:none;border:0;color:#ffc000;font:inherit;font-weight:700;cursor:pointer" onclick="go(['privacy'])">PRIVACY POLICY</button> | <button type="button" class="nv" style="background:none;border:0;color:#ffc000;font:inherit;font-weight:700;cursor:pointer" onclick="go(['terms'])">TERMS</button><div style="margin:6px 0">${so}</div>© கற்றல் சிறகுகள்</div>`;f.querySelectorAll('a').forEach(a=>a.style.color='#fff')}}
 function editItem(i){if(!isAdmin())return;const k=cur.join('/'),it=(db.items[k]||[])[i];if(!it)return;
@@ -4254,7 +4351,7 @@ function editItem(i){if(!isAdmin())return;const k=cur.join('/'),it=(db.items[k]|
 /* ↗ Share option on the 3 LEFT buttons (video / EDITING TOOL / teachers), same icons as the right-hand buttons.
    The arrow is a <span> and the pop-up lives on <body>, so the .tcr button styles do not touch them. */
 (function(){
- var KEYS=[['dmo','shDemo'],['edt','shTools'],['tch','shTch']],cur=null;
+ var KEYS=[['dmo','shDemo'],['edt','shTools'],['tch','shTch'],['mpb','shMorn']],cur=null;
  window.shDemo=function(w){shareVia(w,pageLink(['demo']),'கற்றல் சிறகுகள் இணையதளப் பயன்பாடு குறித்த காணொளி - கற்றல் சிறகுகள்')};
  window.shTools=function(w){shareVia(w,siteBase()+'#tools','EDITING TOOL (PDF • Image • Calculator • Text • Watermark) - கற்றல் சிறகுகள்')};
  window.shTch=function(w){shareVia(w,siteBase()+'#teacher','ஆசிரியர்கள் தங்கள் பங்களிப்பிற்கு இங்கே கிளிக் செய்யவும் - TEACHERS CLICK HERE FOR THEIR CONTRIBUTION - கற்றல் சிறகுகள்')};
