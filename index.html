@@ -1234,13 +1234,13 @@ function radDetail0(){
  const p=radList().find(x=>x.id===RAD.open);if(!p){d.innerHTML='';return}
  const adm=isAdmin(),rs=p.r||[],id=esc(p.id);
  const body=rs.map((r,i)=>{const u=esc(radUrl(r));let v;
-  if(r.k==='a')v=`<audio controls preload="none" src="${u}"></audio>`;else if(r.k==='v')v=`<video controls preload="none" src="${u}"></video>`;else if(r.k==='i')v=`<img src="${u}" alt="${esc(r.n)}">`;else v=`<a href="${esc(r.u)}" target="_blank" rel="noopener">📄 திற / பதிவிறக்கு</a>`;
+  if(r.k==='a')v=`<audio controls controlsList="nodownload noplaybackrate" oncontextmenu="return false" preload="none" src="${u}"></audio>`;else if(r.k==='v')v=`<video controls controlsList="nodownload" disablePictureInPicture oncontextmenu="return false" preload="none" src="${u}"></video>`;else if(r.k==='i')v=`<img src="${u}" alt="${esc(r.n)}" draggable="false" oncontextmenu="return false" style="pointer-events:none;-webkit-user-drag:none">`;else v=`<a href="${esc(radDrive(r.u)?'https://drive.google.com/file/d/'+radDrive(r.u)+'/preview':r.u)}" target="_blank" rel="noopener">📄 பார்க்க</a>`;
   return `<div class="rad-rs"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(r.n)}</span>${adm?`<button type="button" class="hm-e hm-x" title="Delete" onclick="radResDel('${id}',${i})">🗑</button>`:''}</div>${v}</div>`}).join('');
  d.innerHTML=`<div class="item rad-d"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div><strong>${radFmt(p.t)} - ${esc(p.n)}</strong>${adm?'<br><small>'+radSchedTag(p)+'</small>':''}</div><button type="button" class="btn sm dk" onclick="radOpen('${id}')">✕</button></div><h4>📚 நிகழ்ச்சி வளங்கள்</h4>${body||(p.fd?'':'<div class="empty">வளங்கள் இன்னும் சேர்க்கப்படவில்லை.</div>')}${p.fd?'<div id="radFl" class="rad-rs">📁 Drive Folder ஏற்றுகிறது…</div>':''}${adm?`<p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" onclick="radFolder('${id}')">📁 Folder இணைப்பு</button><button type="button" class="btn sm" onclick="radPick()">⬆️ கோப்பு பதிவேற்று</button><input type="file" id="radF" hidden accept="audio/*,video/*,image/*,.pdf" onchange="radUp('${id}',this)"><button type="button" class="btn sm" onclick="radResAdd('${id}')">+ இணைப்பு சேர்</button><span id="radUs" class="msg"></span><button type="button" class="btn sm" onclick="radEdit('${id}')">✎ நிகழ்ச்சியைத் திருத்து</button><button type="button" class="btn sm" onclick="radDel('${id}')">🗑 நிகழ்ச்சியை நீக்கு</button></p>`:''}</div>`}
 function radDetail(){
  radDetail0();const p=radList().find(x=>x.id===RAD.open);if(!p||!p.fd||!document.getElementById('radFl'))return;
  radFolderFiles(p.fd).then(fs=>{const e=document.getElementById('radFl');if(!e)return;
-  e.innerHTML=fs.length?'<b>📁 Folder ஒலிக்கோப்புகள் (பெயர் வரிசைப்படி ஒலிபரப்பாகும்)</b>'+fs.map((f,i)=>`<div class="rad-rs"><div>${i+1}. ${esc(f.name)}</div><audio controls preload="none" src="${esc(radMediaUrl(f.id))}"></audio></div>`).join(''):'<div class="empty">Folder-இல் ஒலிக்கோப்புகள் இல்லை.</div>'
+  e.innerHTML=fs.length?'<b>📁 Folder ஒலிக்கோப்புகள் (பெயர் வரிசைப்படி ஒலிபரப்பாகும்)</b>'+fs.map((f,i)=>`<div class="rad-rs"><div>${i+1}. ${esc(f.name)}</div><audio controls controlsList="nodownload noplaybackrate" oncontextmenu="return false" preload="none" src="${esc(radMediaUrl(f.id))}"></audio></div>`).join(''):'<div class="empty">Folder-இல் ஒலிக்கோப்புகள் இல்லை.</div>'
  }).catch(er=>{const e=document.getElementById('radFl');if(e)e.textContent='❌ '+er.message})}
 function radOpen(id){RAD.open=RAD.open===id?null:id;radDetail();const d=document.getElementById('radD');if(d&&RAD.open)d.scrollIntoView({behavior:'smooth',block:'nearest'})}
 function radTimeAsk(def){const t=prompt('நிகழ்ச்சி நேரம் (24 மணி வடிவம் HH:MM), எ.கா. 09:30 அல்லது 14:15',def||'');if(t===null)return null;const m=t.trim().match(/^(\d{1,2}):(\d{2})$/);if(!m||+m[1]>23||+m[2]>59){alert('நேரம் HH:MM வடிவில் இருக்க வேண்டும்');return null}return m[1].padStart(2,'0')+':'+m[2]}
@@ -1294,9 +1294,28 @@ async function radStart(p){
  let items=(p.r||[]).filter(radPlayable).map(r=>({n:r.n,u:radUrl(r)}));
  if(p.fd){try{const fs=await radFolderFiles(p.fd);if(stale())return;items=items.concat(fs.map(f=>({n:f.name,u:radMediaUrl(f.id)})))}catch(e){if(stale())return;radMsg('⚠️ '+e.message)}}
  if(stale())return;
- RAD.pl=items;RAD.i=0;
+ RAD.pl=items;RAD.i=0;RAD.seek=0;
+ const el=(Date.now()-radSlotStart(p))/1000;
+ if(items.length&&el>8){/* தாமதமாக இணைந்தால் நேரத்துக்கு ஏற்ற பகுதியிலிருந்து */
+  radMsg('⏱️ நேரடி ஒலிபரப்புடன் இணைக்கிறது…');
+  let acc=0,found=false;
+  for(let k=0;k<items.length;k++){
+   const d=await radDur(items[k].u);if(stale())return;
+   if(!d){RAD.i=k;RAD.seek=0;found=true;break}
+   if(el<acc+d){RAD.i=k;RAD.seek=el-acc;found=true;break}
+   acc+=d}
+  if(!found){radMusic();return}}
  if(items.length)radTrack();else radMusic()}
-function radTrack(){RAD.ph='prog';RAD.idle=false;const r=RAD.pl[RAD.i];if(!r){radMusic();return}RAD.a.src=r.u;radMsg('🎧 '+r.n+' ('+(RAD.i+1)+'/'+RAD.pl.length+')');RAD.a.play().catch(()=>radMsg('ஒலிக்க முடியவில்லை — மீண்டும் ▶ அழுத்தவும்'))}
+function radSlotStart(p){const d=new Date(),m=radMin(p.t);d.setHours(Math.floor(m/60),m%60,0,0);return d.getTime()}
+const radDC={};
+function radDur(u){return new Promise(res=>{
+ if(radDC[u])return res(radDC[u]);
+ const a=new Audio();a.preload='metadata';let done=false;
+ const fin=v=>{if(done)return;done=true;clearTimeout(t);if(v>0)radDC[u]=v;try{a.removeAttribute('src');a.load()}catch(e){}res(v)};
+ const t=setTimeout(()=>fin(0),8000);
+ a.onloadedmetadata=()=>fin(isFinite(a.duration)?a.duration:0);a.onerror=()=>fin(0);a.src=u})}
+function radSeekSet(){if(RAD.seek>0){const sk=RAD.seek;RAD.seek=0;RAD.a.addEventListener('loadedmetadata',()=>{try{RAD.a.currentTime=sk}catch(e){}},{once:true})}}
+function radTrack(){RAD.ph='prog';RAD.idle=false;const r=RAD.pl[RAD.i];if(!r){radMusic();return}RAD.a.src=r.u;radSeekSet();radMsg('🎧 '+r.n+' ('+(RAD.i+1)+'/'+RAD.pl.length+')');RAD.a.play().catch(()=>radMsg('ஒலிக்க முடியவில்லை — மீண்டும் ▶ அழுத்தவும்'))}
 /* நிகழ்ச்சிக் கோப்புகள் முடிந்து நேரம் மீதமிருந்தால் இடைவெளி இசை (அடுத்த நிகழ்ச்சி வரை) */
 async function radMusic(){
  const tok=RAD.tok,stale=()=>tok!==RAD.tok||!RAD.on;RAD.ph='music';
