@@ -1251,9 +1251,9 @@ function radDetail0(){
  const body=rs.map((r,i)=>{const u=esc(radUrl(r));let v;
   if(r.k==='a')v=`<audio controls controlsList="nodownload noplaybackrate" oncontextmenu="return false" preload="none" src="${u}"></audio>`;else if(r.k==='v')v=`<video controls controlsList="nodownload" disablePictureInPicture oncontextmenu="return false" preload="none" src="${u}"></video>`;else if(r.k==='i')v=`<img src="${u}" alt="${esc(r.n)}" draggable="false" oncontextmenu="return false" style="pointer-events:none;-webkit-user-drag:none">`;else v=`<a href="${esc(radDrive(r.u)?'https://drive.google.com/file/d/'+radDrive(r.u)+'/preview':r.u)}" target="_blank" rel="noopener">📄 பார்க்க</a>`;
   return `<div class="rad-rs"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(r.n)}</span>${adm?`<button type="button" class="hm-e hm-x" title="Delete" onclick="radResDel('${id}',${i})">🗑</button>`:''}</div>${v}</div>`}).join('');
- d.innerHTML=`<div class="item rad-d"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div><strong>${radFmt(p.t)} - ${esc(p.n)}</strong>${adm?'<br><small>'+radSchedTag(p)+'</small>':''}</div><button type="button" class="btn sm dk" onclick="radOpen('${id}')">✕</button></div><h4>📚 நிகழ்ச்சி வளங்கள்</h4>${body||(p.fd?'':'<div class="empty">வளங்கள் இன்னும் சேர்க்கப்படவில்லை.</div>')}${p.fd?'<div id="radFl" class="rad-rs">📁 Drive Folder ஏற்றுகிறது…</div>':''}${adm?`<p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" onclick="radFolder('${id}')">📁 Folder இணைப்பு</button><button type="button" class="btn sm" onclick="radPick()">⬆️ கோப்பு பதிவேற்று</button><input type="file" id="radF" hidden accept="audio/*,video/*,image/*,.pdf" onchange="radUp('${id}',this)"><button type="button" class="btn sm" onclick="radResAdd('${id}')">+ இணைப்பு சேர்</button><span id="radUs" class="msg"></span><button type="button" class="btn sm" onclick="radEdit('${id}')">✎ நிகழ்ச்சியைத் திருத்து</button><button type="button" class="btn sm" onclick="radDel('${id}')">🗑 நிகழ்ச்சியை நீக்கு</button></p>`:''}</div>`}
+ d.innerHTML=`<div class="item rad-d"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div><strong>${radFmt(p.t)} - ${esc(p.n)}</strong>${adm?'<br><small>'+radSchedTag(p)+'</small>':''}</div><button type="button" class="btn sm dk" onclick="radOpen('${id}')">✕</button></div><h4>📚 நிகழ்ச்சி வளங்கள்</h4>${body||(p.fd?'':'<div class="empty">வளங்கள் இன்னும் சேர்க்கப்படவில்லை.</div>')}${p.fd?'<div id="radFl" class="rad-rs">📁 Drive Folder ஏற்றுகிறது…</div>':''}${p.sq?'<div id="radSq" class="rad-rs">⏩ நீண்ட ஒலிக்கோப்பு பகுதி கணக்கிடுகிறது…</div>':''}${p.rot?'<div class="rad-rs">🔁 Folder-இல் தினம் ஒரு கோப்பு (பெயர் வரிசைப்படி, முடிந்ததும் மீண்டும் முதலில்)'+(p.sd?' | தொடக்கத் தேதி '+esc(p.sd):'')+'</div>':''}${adm?`<p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" onclick="radSeq('${id}')">⏩ நீண்ட கோப்பு (தினம் 30 நிமி)</button><button type="button" class="btn sm" onclick="radRot('${id}')">🔁 Folder: தினம் ஒரு கோப்பு${p.rot?' ✅':''}</button><button type="button" class="btn sm" onclick="radFolder('${id}')">📁 Folder இணைப்பு</button><button type="button" class="btn sm" onclick="radPick()">⬆️ கோப்பு பதிவேற்று</button><input type="file" id="radF" hidden accept="audio/*,video/*,image/*,.pdf" onchange="radUp('${id}',this)"><button type="button" class="btn sm" onclick="radResAdd('${id}')">+ இணைப்பு சேர்</button><span id="radUs" class="msg"></span><button type="button" class="btn sm" onclick="radEdit('${id}')">✎ நிகழ்ச்சியைத் திருத்து</button><button type="button" class="btn sm" onclick="radDel('${id}')">🗑 நிகழ்ச்சியை நீக்கு</button></p>`:''}</div>`}
 function radDetail(){
- radDetail0();const p=radList().find(x=>x.id===RAD.open);if(!p||!p.fd||!document.getElementById('radFl'))return;
+ radDetail0();const p=radList().find(x=>x.id===RAD.open);if(p&&p.sq&&document.getElementById('radSq'))radSqInfo(p);if(!p||!p.fd||!document.getElementById('radFl'))return;
  radFolderFiles(p.fd).then(fs=>{const e=document.getElementById('radFl');if(!e)return;
   e.innerHTML=fs.length?'<b>📁 Folder ஒலிக்கோப்புகள் (பெயர் வரிசைப்படி ஒலிபரப்பாகும்)</b>'+fs.map((f,i)=>`<div class="rad-rs"><div>${i+1}. ${esc(f.name)}</div><audio controls controlsList="nodownload noplaybackrate" oncontextmenu="return false" preload="none" src="${esc(radMediaUrl(f.id))}"></audio></div>`).join(''):'<div class="empty">Folder-இல் ஒலிக்கோப்புகள் இல்லை.</div>'
  }).catch(er=>{const e=document.getElementById('radFl');if(e)e.textContent='❌ '+er.message})}
@@ -1307,10 +1307,16 @@ async function radStart(p){
  RAD.pid=p?p.id:'_none';RAD.pl=[];RAD.i=0;RAD.ph='prog';RAD.title=p?p.n:'நிகழ்ச்சி இல்லை';radTick();
  if(!p){RAD.idle=true;RAD.a.pause();radMsg('இப்போது நிகழ்ச்சி இல்லை. அடுத்த நிகழ்ச்சிக்காகக் காத்திருக்கிறது…');return}
  let items=(p.r||[]).filter(radPlayable).map(r=>({n:r.n,u:radUrl(r)}));
- if(p.fd){try{const fs=await radFolderFiles(p.fd);if(stale())return;items=items.concat(fs.map(f=>({n:f.name,u:radMediaUrl(f.id)})))}catch(e){if(stale())return;radMsg('⚠️ '+e.message)}}
+ if(p.fd){try{const fs=await radFolderFiles(p.fd);if(stale())return;const fl=p.rot?[fs[radDaysSince(p)%Math.max(fs.length,1)]].filter(Boolean):fs;items=items.concat(fl.map(f=>({n:f.name,u:radMediaUrl(f.id)})))}catch(e){if(stale())return;radMsg('⚠️ '+e.message)}}
  if(stale())return;
  RAD.pl=items;RAD.i=0;RAD.seek=0;
  const el=(Date.now()-radSlotStart(p))/1000;
+ if(p.sq&&p.sq.u){/* நீண்ட ஒலிக்கோப்பு: தினம் ஒரு 30 நிமிடப் பகுதி */
+  const sg=await radSegment(p);if(stale())return;
+  if(!sg){radMsg('⚠️ நீண்ட ஒலிக்கோப்பின் மொத்த நீளத்தை அறிய முடியவில்லை. நிகழ்ச்சியில் "மொத்த நிமிடங்கள்" கொடுக்கவும்.');radMusic();return}
+  RAD.pl=[{n:(p.sq.n||'ஒலிக்கோப்பு')+' – பகுதி '+(sg.i+1)+' / '+sg.n,u:sg.u}];RAD.i=0;RAD.seek=sg.i*1800+(el>8?el:0);
+  if(RAD.seek>=sg.D){radMusic();return}
+  radTrack();return}
  if(items.length&&el>8){/* தாமதமாக இணைந்தால் நேரத்துக்கு ஏற்ற பகுதியிலிருந்து */
   radMsg('⏱️ நேரடி ஒலிபரப்புடன் இணைக்கிறது…');
   let acc=0,found=false;
@@ -1344,6 +1350,32 @@ async function radMusic(){
  }catch(e){if(stale())return;RAD.idle=true;radMsg('⚠️ '+e.message)}}
 RAD.a.onended=()=>{if(!RAD.on)return;if(RAD.ph==='prog'){RAD.i++;if(RAD.i<RAD.pl.length)radTrack();else radMusic()}else if(RAD.ph==='music')radMusic()};
 RAD.a.onerror=()=>{if(!RAD.on||RAD.idle)return;const tok=RAD.tok;setTimeout(()=>{if(!RAD.on||tok!==RAD.tok)return;if(RAD.ph==='prog'){RAD.i++;if(RAD.i<RAD.pl.length)radTrack();else radMusic()}else radMusic()},3000)};
+/* ---- தினம் ஒரு பகுதி: நீண்ட கோப்பு / Folder சுழற்சி ---- */
+function radDaysSince(p){/* தொடக்கத் தேதியிலிருந்து இன்று வரை, நிகழ்ச்சி ஒலிபரப்பாகும் நாட்களின் எண்ணிக்கை */
+ if(!p.sd)return 0;const t=new Date();t.setHours(0,0,0,0);let k=0;
+ for(let d=new Date(p.sd+'T00:00:00'),c=0;d<t&&c<5000;d.setDate(d.getDate()+1),c++)if(radApplies(p,d))k++;
+ return k}
+async function radSegment(p){
+ const u=radUrl({u:p.sq.u});let D=(+p.sq.m||0)*60;if(!D)D=await radDur(u);if(!D)return null;
+ const n=Math.max(1,Math.ceil(D/1800));return{i:radDaysSince(p)%n,n,u,D}}
+function radSqInfo(p){radSegment(p).then(sg=>{const e=document.getElementById('radSq');if(!e)return;
+ e.innerHTML='⏩ <b>'+esc(p.sq.n||'நீண்ட ஒலிக்கோப்பு')+'</b> — இன்றைய பகுதி: '+(sg?(sg.i+1)+' / '+sg.n+' (கோப்பில் '+Math.floor(sg.i*30/60)+' மணி '+(sg.i*30%60)+' நிமிடம் முதல்)':'கணக்கிட முடியவில்லை')+(p.sd?' | தொடக்கத் தேதி '+esc(p.sd):'')})}
+function radDateAsk(def){const t=radTodayStr(new Date());const v=(prompt('முதல் பகுதி ஒலிபரப்பாகும் தொடக்கத் தேதி (YYYY-MM-DD). காலியாக விட்டால் இன்று:',def||t)||'').trim();if(!v)return t;if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){alert('தேதி YYYY-MM-DD வடிவில் இருக்க வேண்டும்');return null}return v}
+function radSeq(id){
+ if(!isAdmin())return;const a=radList(),q=a.find(x=>x.id===id);if(!q)return;
+ const u=(prompt('நீண்ட (எ.கா. 9 மணி நேர) ஒலிக்கோப்பின் Google Drive இணைப்பு (Anyone with the link) அல்லது நேரடி URL.\nஇது தினம் 30 நிமிடப் பகுதிகளாக ஒலிபரப்பாகும். நீக்க காலியாக விடவும்:',q.sq?q.sq.u:'')||'').trim();
+ if(!u){if(q.sq&&confirm('நீண்ட கோப்பு அமைப்பை நீக்கவா?')){delete q.sq;RAD.open=id;radSave(a)}return}
+ if(!/^https?:\/\//i.test(u)){alert('சரியான http/https இணைப்பைக் கொடுக்கவும்');return}
+ const n=(prompt('கோப்பின் பெயர் (காட்சிக்கு):',q.sq?q.sq.n:'')||'').trim();
+ const m=(prompt('மொத்த நீளம் நிமிடங்களில் (தெரிந்தால் எ.கா. 540; இது மிகவும் நம்பகமானது). தெரியாவிட்டால் காலியாக விடவும், தானாகக் கண்டறியும்:',q.sq&&q.sq.m?q.sq.m:'')||'').trim();
+ if(m&&!(+m>0)){alert('நிமிடங்கள் எண்ணாக இருக்க வேண்டும்');return}
+ const d=radDateAsk(q.sd);if(!d)return;
+ q.sq={u,n,m:m?+m:0};q.sd=d;RAD.open=id;radSave(a)}
+function radRot(id){
+ if(!isAdmin())return;const a=radList(),q=a.find(x=>x.id===id);if(!q)return;
+ if(!q.fd&&!q.rot){alert('முதலில் "📁 Folder இணைப்பு" மூலம் Folder-ஐச் சேர்க்கவும்');return}
+ if(!q.rot){const d=radDateAsk(q.sd);if(!d)return;q.sd=d;q.rot=true}else q.rot=false;
+ RAD.open=id;radSave(a)}
 function radSetKey(){if(!isAdmin())return;const k=prompt('Google Drive API key-ஐ ஒட்டவும் (நீக்க காலியாக விடவும்):',radKey());if(k===null)return;db.folders['__radkey']=k.trim()?[k.trim()]:[];save();render()}
 function radSetMusic(){if(!isAdmin())return;const cur0=((db.folders||{})['__radmusic']||[])[0]||'';const u=prompt('இடைவெளி இசைக்கான Google Drive Folder இணைப்பு (Anyone with the link). நீக்க காலியாக விடவும்:',cur0?'https://drive.google.com/drive/folders/'+cur0:'');if(u===null)return;const id=radFolderId(u);if(u.trim()&&!id){alert('சரியான Drive Folder இணைப்பைக் கொடுக்கவும்');return}db.folders['__radmusic']=id?[id]:[];save();render()}
 function radFolder(pid){if(!isAdmin())return;const a=radList(),q=a.find(x=>x.id===pid);if(!q)return;const u=prompt('இந்த நிகழ்ச்சிக்கான Google Drive Folder இணைப்பு (Anyone with the link). நீக்க காலியாக விடவும்:',q.fd?'https://drive.google.com/drive/folders/'+q.fd:'');if(u===null)return;const id=radFolderId(u);if(u.trim()&&!id){alert('சரியான Drive Folder இணைப்பைக் கொடுக்கவும்');return}q.fd=id;RAD.open=pid;radSave(a)}
