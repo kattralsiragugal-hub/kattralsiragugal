@@ -665,6 +665,7 @@ html body:not(#b3d) #toolsX{--b1:#ff9a8b;--b2:#ff3d6e;--bd:#b81d3f;--tx:#fff;--t
 html body:not(#b3d) .hm-i.hm-f.hm-w{--b1:#e0a8ff;--b2:#8a2be2;--bd:#4b1496;--tx:#fff;--glow:rgba(190,120,255,.95)}
 .hmenu .hm-i.hm-f.hm-w{background:linear-gradient(135deg,#7b2ff7 0%,#f107a3 100%)!important;color:#fff!important;border:3px solid #ffe45e;box-shadow:0 0 0 2px #7b2ff7,0 4px 12px rgba(241,7,163,.5);text-shadow:0 1px 2px rgba(0,0,0,.45)}
 /* Kattral Siragugal Education Radio */
+.lbe{position:absolute;top:3px;left:3px;width:22px;height:22px;line-height:20px;text-align:center;border-radius:50%;background:#fff;color:#222;font-size:13px;border:1px solid #888;cursor:pointer;z-index:4;text-shadow:none!important;font-weight:700}
 html body:not(#b3d) .hmenu .hm-i.hm-f.hm-rd,.hmenu .hm-i.hm-f.hm-rd{background:linear-gradient(135deg,#0e4f66 0%,#1f9bb0 100%)!important;color:#fff!important;border:3px solid #ffd54a;box-shadow:0 0 0 2px #0e4f66,0 4px 12px rgba(14,79,102,.5);text-shadow:0 1px 2px rgba(0,0,0,.45);line-height:1.35}
 .rad-p{background:linear-gradient(135deg,#0e4f66,#1f7a8c);color:#fff;border-radius:18px;padding:16px;margin:12px 0;text-align:center;box-shadow:0 6px 16px rgba(0,0,0,.18)}
 .rad-n{font-size:13px;opacity:.9}.rad-t{font-size:20px;font-weight:800;margin:4px 0 10px;min-height:1.6em}
@@ -1097,7 +1098,7 @@ function logout(){FA.stop();me=null;store.del('ks_me');SS.del();mode='login';msg
 function shell(body){
  const sec=cur[0]||'home';
  $('#clkL').innerHTML=`<button type="button" class="nv${sec==='home'?' on':''}" onclick="go([])" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="currentColor" aria-hidden="true" style="vertical-align:-.2em"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><span class="hn">Home</span></button>`;
- $('#tcr').innerHTML=me?((me.admin||me.role==='TEACHER')?`<button type="button" class="upl tch" onclick="go(['upl'])">UPLOAD - VIDEOS / INTERACTIVE CONTENT / WORK SHEET (PDF) / ONLINE EXAM<br>பதிவேற்றம் செய்ய இங்கே கிளிக் செய்யவும்</button>`:''):`<button type="button" class="tch" onclick="openAuth()">ஆசிரியர்கள் தங்கள் பங்களிப்பிற்கு இங்கே கிளிக் செய்யவும்<br>TEACHERS CLICK HERE FOR THEIR CONTRIBUTION</button>`;
+ $('#tcr').innerHTML=me?((me.admin||me.role==='TEACHER')?`<button type="button" class="upl tch" onclick="go(['upl'])">${lbl('tchin','UPLOAD - VIDEOS / INTERACTIVE CONTENT / WORK SHEET (PDF) / ONLINE EXAM<br>பதிவேற்றம் செய்ய இங்கே கிளிக் செய்யவும்')}</button>`:''):`<button type="button" class="tch" onclick="openAuth()">${btnLbl('tchout',BTNDEF.tchout)}</button>`;
  $('#clkR').innerHTML=me?`<span class="ub-r">${esc(me.role)}</span><span class="ub-n">${esc(me.name)}</span><button type="button" class="ub-o" onclick="logout()">Logout</button>`:`<button type="button" class="ub-o" onclick="openAuth()">TEACHER LOGIN</button>`;
  app.innerHTML=`${REMOTE?'':'<div class="msg">⚠ Google Drive is not connected: data is saved only in this browser.</div>'}${body}`;
 }
@@ -1111,15 +1112,29 @@ function stdAct(a,i){/* Admin: STD buttons on Home are the first level of VIDEO 
  save();render()}
 let trOpen=false;
 function toggleTR(){trOpen=!trOpen;const p=document.getElementById('trPanel'),b=document.getElementById('trBtn');if(p)p.classList.toggle('open',trOpen);if(b){b.classList.toggle('open',trOpen);b.setAttribute('aria-expanded',String(trOpen))}}
+/* ===== Admin: rename Home page buttons (stored in db.folders['__btnlbl'], synced with the site) ===== */
+const BTNDEF={tchout:'ஆசிரியர்கள் தங்கள் பங்களிப்பிற்கு இங்கே கிளிக் செய்யவும்<br>TEACHERS CLICK HERE FOR THEIR CONTRIBUTION'};
+function btnArr(){const a=(db.folders||{})['__btnlbl'];if(!Array.isArray(a))return [];return a.map(x=>{try{return typeof x==='string'?JSON.parse(x):x}catch(e){return null}}).filter(o=>Array.isArray(o)&&o[0]&&o[1]!=null)}
+function btnRaw(k){const o=btnArr().find(x=>x[0]===k);return o?String(o[1]).trim():''}
+function btnLbl(k,def){const r=btnRaw(k);return r?esc(r).replace(/\s\|\s/g,'<br>'):def}
+function lbl(k,def){BTNDEF[k]=def;return btnLbl(k,def)+(isAdmin()?`<span class="lbe" title="பட்டனின் பெயரை மாற்ற (Admin)" onclick="event.stopPropagation();btnEdit('${k}'${k==='tchin'?",'tchout'":''});return false">✎</span>`:'')}
+function btnEdit(k,next){
+ if(!isAdmin())return;
+ const plain=(BTNDEF[k]||'').replace(/<br\s*\/?>/gi,' | ').replace(/<[^>]+>/g,'');
+ const t=prompt('பட்டனின் புதிய பெயர்:\n(இரண்டாவது வரி வேண்டுமெனில் " | " என்று பிரித்து எழுதவும்.\nஇயல்பு பெயருக்குத் திரும்ப காலியாக விட்டு OK தொடவும்.)'+(k==='tchout'?'\n\n[உள்நுழையாதவர்களுக்குத் தெரியும் பட்டன்]':k==='tchin'?'\n\n[உள்நுழைந்த ஆசிரியர் / Admin-க்குத் தெரியும் பட்டன்]':''),btnRaw(k)||plain);
+ if(t===null)return;
+ const a=btnArr().filter(x=>x[0]!==k);if(t.trim())a.push([k,t.trim()]);
+ db.folders['__btnlbl']=a.map(x=>JSON.stringify(x));save();
+ if(next)btnEdit(next);else render()}
 function hmFour(){/* 4 buttons shown on the RIGHT of the Notification box */
  const adm=isAdmin();
  const hc=k=>adm&&isHid(k)?' hm-hid':'';
  const mb=shBox(`<button type="button" class="hm-i hm-m" onclick="go(['morning'])">🌅 School Morning Prayer Activities</button>`,'shMorn');
  const morn=adm?`<div class="hm-r${hc('morning')}">${mb}${hideBtn('morning')}</div>`:(isHid('morning')?'':mb);
- const fb=shBox(`<button type="button" class="hm-i hm-f" onclick="openForms()">📝 ALL FORMS - own creation.</button>`,'shForms'),frm=adm?`<div class="hm-r${hc('allforms')}">${fb}${hideBtn('allforms')}</div>`:(isHid('allforms')?'':fb);
- const wb=shBox(`<button type="button" class="hm-i hm-f hm-w" onclick="go(['wlinks'])">🔗 Website and Mobile App Links</button>`,'shWl'),wlk=adm?`<div class="hm-r${hc('wlinks')}">${wb}${hideBtn('wlinks')}</div>`:(isHid('wlinks')?'':wb);
- const pcb=shBox(`<button type="button" class="hm-i hm-f hm-pc" onclick="openPosterCert()">🎨 🆔 ID Card, Poster and Certificate creation</button>`,'shPc'),pcr=adm?`<div class="hm-r${hc('pcreate')}">${pcb}${hideBtn('pcreate')}</div>`:(isHid('pcreate')?'':pcb);
-const rb=shBox(`<button type="button" class="hm-i hm-f hm-rd" onclick="go(['radio'])">📻 Kattral Siragugal Education Radio<br>கற்றல் சிறகுகள் கல்வி வானொலி</button>`,'shRadio'),rad=adm?`<div class="hm-r${hc('radio')}">${rb}${hideBtn('radio')}</div>`:(isHid('radio')?'':rb);
+ const fb=shBox(`<button type="button" class="hm-i hm-f" onclick="openForms()">${lbl('forms','📝 ALL FORMS - own creation.')}</button>`,'shForms'),frm=adm?`<div class="hm-r${hc('allforms')}">${fb}${hideBtn('allforms')}</div>`:(isHid('allforms')?'':fb);
+ const wb=shBox(`<button type="button" class="hm-i hm-f hm-w" onclick="go(['wlinks'])">${lbl('wlinks','🔗 Website and Mobile App Links')}</button>`,'shWl'),wlk=adm?`<div class="hm-r${hc('wlinks')}">${wb}${hideBtn('wlinks')}</div>`:(isHid('wlinks')?'':wb);
+ const pcb=shBox(`<button type="button" class="hm-i hm-f hm-pc" onclick="openPosterCert()">${lbl('pcb','🎨 🆔 ID Card, Poster and Certificate creation')}</button>`,'shPc'),pcr=adm?`<div class="hm-r${hc('pcreate')}">${pcb}${hideBtn('pcreate')}</div>`:(isHid('pcreate')?'':pcb);
+const rb=shBox(`<button type="button" class="hm-i hm-f hm-rd" onclick="go(['radio'])">${lbl('radio','📻 Kattral Siragugal Education Radio<br>கற்றல் சிறகுகள் கல்வி வானொலி')}</button>`,'shRadio'),rad=adm?`<div class="hm-r${hc('radio')}">${rb}${hideBtn('radio')}</div>`:(isHid('radio')?'':rb);
 return rad+frm+wlk+pcr}
 function menuRow(){
  const adm=isAdmin(),std=navOk('video')?stdNames():[];
@@ -4288,11 +4303,11 @@ function extras(){
   /* Website-usage video button: always at the LEFT edge of the TEACHERS CLICK HERE row, visible to everyone. Admin gets the video upload (+ Add) inside it. */
   const t=$('#tcr');if(t){const show=!(!me&&authOpen)&&!ab&&!nh;const ex=t.querySelector('.dmo');
    if(!show){if(ex)ex.remove()}
-   else if(!ex){t.style.flexWrap='nowrap';t.style.gap='6px';t.insertAdjacentHTML('afterbegin','<button type="button" class="upl dmo" onclick="go([\'demo\'])">🎬 கற்றல் சிறகுகள் இணையதளப் பயன்பாடு குறித்த காணொளி'+(isAdmin()?'<br><small>வீடியோ பதிவேற்றம் செய்ய (Demo)</small>':'')+'</button>')}}
- {const t2=$('#tcr');if(t2){const sh=!(!me&&authOpen)&&!ab&&!nh,ed=t2.querySelector('.edt');if(!sh){if(ed)ed.remove()}else if(!ed){const d=t2.querySelector('.dmo'),h='<button type="button" class="upl edt" onclick="openTools()">🛠️ EDITING TOOL<br><small>PDF • Image • Calculator • Text • Watermark</small></button>';d?d.insertAdjacentHTML('afterend',h):t2.insertAdjacentHTML('afterbegin',h)}}}
+   else if(!ex){t.style.flexWrap='nowrap';t.style.gap='6px';t.insertAdjacentHTML('afterbegin','<button type="button" class="upl dmo" onclick="go([\'demo\'])">'+lbl('dmo','🎬 கற்றல் சிறகுகள் இணையதளப் பயன்பாடு குறித்த காணொளி')+(isAdmin()?'<br><small>வீடியோ பதிவேற்றம் செய்ய (Demo)</small>':'')+'</button>')}}
+ {const t2=$('#tcr');if(t2){const sh=!(!me&&authOpen)&&!ab&&!nh,ed=t2.querySelector('.edt');if(!sh){if(ed)ed.remove()}else if(!ed){const d=t2.querySelector('.dmo'),h='<button type="button" class="upl edt" onclick="openTools()">'+lbl('edt','🛠️ EDITING TOOL<br><small>PDF • Image • Calculator • Text • Watermark</small>')+'</button>';d?d.insertAdjacentHTML('afterend',h):t2.insertAdjacentHTML('afterbegin',h)}}}
  {const t3=$('#tcr');if(t3){const sh=!(!me&&authOpen)&&!ab&&!nh&&(isAdmin()||!isHid('morning')),mp=t3.querySelector('.mpb');
    if(!sh){if(mp){const w=mp.closest('.tsw');(w||mp).remove();const hb=t3.querySelector('.mph');if(hb)hb.remove()}}
-   else if(!mp){t3.insertAdjacentHTML('beforeend','<button type="button" class="upl mpb" onclick="go([\'morning\'])">🌅 School Morning Prayer Activities'+(isAdmin()&&isHid('morning')?'<br><small>(Hidden)</small>':'')+'</button>'+(isAdmin()?hideBtn('morning',' mph'):''))}}}
+   else if(!mp){t3.insertAdjacentHTML('beforeend','<button type="button" class="upl mpb" onclick="go([\'morning\'])">'+lbl('mpb','🌅 School Morning Prayer Activities')+(isAdmin()&&isHid('morning')?'<br><small>(Hidden)</small>':'')+'</button>'+(isAdmin()?hideBtn('morning',' mph'):''))}}}
  const f=$('#ft');if(f){const so=blks('contact').filter(b=>/link|whatsapp|email/.test(b.y)).map(b=>`<span style="margin:0 8px">${BI[b.y]} ${bBody(b)}</span>`).join('');
   f.innerHTML=`<div style="text-align:center;padding:16px 10px calc(16px + env(safe-area-inset-bottom));background:var(--navy);color:#fff;font-size:14px"><button type="button" class="nv" style="background:none;border:0;color:#ffc000;font:inherit;font-weight:700;cursor:pointer" onclick="go(['about'])">ABOUT US</button> | <button type="button" class="nv" style="background:none;border:0;color:#ffc000;font:inherit;font-weight:700;cursor:pointer" onclick="go(['contact'])">CONTACT</button> | <button type="button" class="nv" style="background:none;border:0;color:#ffc000;font:inherit;font-weight:700;cursor:pointer" onclick="go(['privacy'])">PRIVACY POLICY</button> | <button type="button" class="nv" style="background:none;border:0;color:#ffc000;font:inherit;font-weight:700;cursor:pointer" onclick="go(['terms'])">TERMS</button><div style="margin:6px 0">${so}</div>© கற்றல் சிறகுகள்</div>`;f.querySelectorAll('a').forEach(a=>a.style.color='#fff')}}
 function editItem(i){if(!isAdmin())return;const k=cur.join('/'),it=(db.items[k]||[])[i];if(!it)return;
