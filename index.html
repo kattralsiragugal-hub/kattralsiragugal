@@ -1200,19 +1200,26 @@ const radTodayStr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+
 function radApplies(p,d){d=d||new Date();if(p.d&&p.d.length&&!p.d.includes(d.getDay()))return false;const t=radTodayStr(d);if(p.a&&t<p.a)return false;if(p.b&&t>p.b)return false;return true}
 function radSorted(all){const l=radList().sort((a,b)=>radMin(a.t)-radMin(b.t));return all?l:l.filter(x=>radApplies(x))}
 const RAD_SLOT=30;/* ஒரு நிகழ்ச்சியின் நேர அளவு (நிமிடம்) */
-function radCur(){const s=radSorted();const d=new Date(),n=d.getHours()*60+d.getMinutes();let c=null;for(const p of s)if(radMin(p.t)<=n)c=p;return c&&n<radMin(c.t)+RAD_SLOT?c:null}
+function radCur(){const s=radSorted();const d=new Date(),n=d.getHours()*60+d.getMinutes();let c=null;for(const p of s){const st=radMin(p.t);if(st<=n&&n<st+(p.len||RAD_SLOT))c=p}return c}
 function radDrive(u){const m=/drive\.google\.com/.test(u)&&(String(u).match(/\/d\/([\w-]+)/)||String(u).match(/[?&]id=([\w-]+)/));return m?m[1]:null}
 function radUrl(r){const d=radDrive(r.u);return d?(radKey()?radMediaUrl(d):'https://drive.google.com/uc?export=download&id='+d):r.u}
 const radPlayable=r=>r.k==='a'||r.k==='v';
-function radSchedTag(p){const N=['ஞாயிறு','திங்கள்','செவ்வாய்','புதன்','வியாழன்','வெள்ளி','சனி'];const dd=(p.d&&p.d.length&&p.d.length<7)?p.d.slice().sort((a,b)=>(a||7)-(b||7)).map(x=>N[x]).join(', '):'எல்லா நாட்களும்';return '🗓 '+dd+(p.a||p.b?' | '+(p.a||'…')+' → '+(p.b||'…'):'')}
+function radSchedTag(p){const N=['ஞாயிறு','திங்கள்','செவ்வாய்','புதன்','வியாழன்','வெள்ளி','சனி'];const dd=(p.d&&p.d.length&&p.d.length<7)?p.d.slice().sort((a,b)=>(a||7)-(b||7)).map(x=>N[x]).join(', '):'எல்லா நாட்களும்';return '🗓 '+dd+(p.a||p.b?' | '+(p.a||'…')+' → '+(p.b||'…'):'')+' | ⏱ '+(p.len||RAD_SLOT)+' நிமி'}
 function radSchedAsk(p){
+ const lv0=prompt('நிகழ்ச்சியின் நீளம் நிமிடங்களில் (எ.கா. 30, 45, 60, 90). இயல்பு 30:',p.len||RAD_SLOT);if(lv0===null)return false;
+ const lv=lv0.trim()?+lv0.trim():RAD_SLOT;if(!Number.isInteger(lv)||lv<5||lv>240){alert('5 முதல் 240 வரையிலான முழு எண்ணைக் கொடுக்கவும்');return false}
+ p.len=lv;
  const cd=(p.d&&p.d.length&&p.d.length<7)?p.d.map(x=>x||7).sort().join(''):'';
  const dd=prompt('எந்தக் கிழமைகளில் ஒலிபரப்ப வேண்டும்?\n1=திங்கள் 2=செவ்வாய் 3=புதன் 4=வியாழன் 5=வெள்ளி 6=சனி 7=ஞாயிறு\nஎ.கா. 12345 (திங்கள்-வெள்ளி). எல்லா நாட்களுக்கும் = காலியாக விடவும்:',cd);if(dd===null)return false;
  const set=[...new Set(dd.replace(/[^1-7]/g,'').split('').map(x=>+x%7))];
  const a=(prompt('தொடக்கத் தேதி (YYYY-MM-DD). வரம்பு இல்லையெனில் காலியாக:',p.a||'')||'').trim();
  const b=(prompt('முடிவுத் தேதி (YYYY-MM-DD). வரம்பு இல்லையெனில் காலியாக:',p.b||'')||'').trim();
  const ok=x=>!x||/^\d{4}-\d{2}-\d{2}$/.test(x);if(!ok(a)||!ok(b)){alert('தேதி YYYY-MM-DD வடிவில் இருக்க வேண்டும். எ.கா. 2026-06-01');return false}
- p.d=set.length&&set.length<7?set:[];p.a=a;p.b=b;return true}
+ p.d=set.length&&set.length<7?set:[];p.a=a;p.b=b;
+ const dset=x=>x.d&&x.d.length?x.d:[0,1,2,3,4,5,6],st=radMin(p.t),en=st+p.len;
+ const ov=radList().filter(x=>x.id!==p.id&&dset(x).some(d=>dset(p).includes(d))&&radMin(x.t)<en&&st<radMin(x.t)+(x.len||RAD_SLOT));
+ if(ov.length)alert('⚠️ எச்சரிக்கை: இந்த நிகழ்ச்சியின் நேரம் "'+ov[0].n+'" நிகழ்ச்சியுடன் மேலெழுகிறது. பின்னால் தொடங்கும் நிகழ்ச்சி முந்தையதை இடைமறிக்கும்; நேரம் அல்லது நீளத்தை மாற்றுங்கள்.');
+ return true}
 RAD.kiosk=false;RAD.wl=null;RAD.kd=radTodayStr(new Date());
 const radKTxt=()=>'🏫 பள்ளி ஒலிபெருக்கி முறை: '+(RAD.kiosk?'இயங்குகிறது (நிறுத்த தொடவும்)':'தொடங்கு');
 async function radWake(){try{if(navigator.wakeLock&&RAD.kiosk&&!document.hidden)RAD.wl=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -1242,7 +1249,7 @@ function radTick(){
  const c=radCur(),L=document.getElementById('radL'),clk=document.getElementById('radClk'),t=document.getElementById('radT');
  if(clk)clk.textContent='இப்போது: '+new Date().toLocaleTimeString('ta-IN',{hour:'2-digit',minute:'2-digit'});
  if(t)t.textContent=RAD.on?RAD.title:(c?c.n:'நிகழ்ச்சி இல்லை');
- if(L){const adm=isAdmin(),s=radSorted(adm);L.innerHTML=s.length?s.map(p=>`<div class="item rad-i${c&&c.id===p.id?' cur':''}" style="${adm&&!radApplies(p)?'opacity:.5':''}" onclick="radOpen('${esc(p.id)}')"><strong>${radFmt(p.t)}</strong> &nbsp; ${esc(p.n)}${adm?'<br><small>'+radSchedTag(p)+'</small>':''}${c&&c.id===p.id?'<span class="rad-live">● ஒலிபரப்பில்</span>':''}</div>`).join(''):'<div class="empty">இன்று நிகழ்ச்சிகள் எதுவும் இல்லை.</div>'}}
+ if(L){const adm=isAdmin(),s=radSorted(adm);L.innerHTML=s.length?s.map(p=>`<div class="item rad-i${c&&c.id===p.id?' cur':''}" style="${adm&&!radApplies(p)?'opacity:.5':''}" onclick="radOpen('${esc(p.id)}')"><strong>${radFmt(p.t)}</strong> &nbsp; ${esc(p.n)}${p.len&&p.len!==30?' <small>('+p.len+' நிமிடம்)</small>':''}${adm?'<br><small>'+radSchedTag(p)+'</small>':''}${c&&c.id===p.id?'<span class="rad-live">● ஒலிபரப்பில்</span>':''}</div>`).join(''):'<div class="empty">இன்று நிகழ்ச்சிகள் எதுவும் இல்லை.</div>'}}
 function radPaint(){radTick();radDetail()}
 function radDetail0(){
  const d=document.getElementById('radD');if(!d)return;
@@ -1251,7 +1258,7 @@ function radDetail0(){
  const body=rs.map((r,i)=>{const u=esc(radUrl(r));let v;
   if(r.k==='a')v=`<audio controls controlsList="nodownload noplaybackrate" oncontextmenu="return false" preload="none" src="${u}"></audio>`;else if(r.k==='v')v=`<video controls controlsList="nodownload" disablePictureInPicture oncontextmenu="return false" preload="none" src="${u}"></video>`;else if(r.k==='i')v=`<img src="${u}" alt="${esc(r.n)}" draggable="false" oncontextmenu="return false" style="pointer-events:none;-webkit-user-drag:none">`;else v=`<a href="${esc(radDrive(r.u)?'https://drive.google.com/file/d/'+radDrive(r.u)+'/preview':r.u)}" target="_blank" rel="noopener">📄 பார்க்க</a>`;
   return `<div class="rad-rs"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(r.n)}</span>${adm?`<button type="button" class="hm-e hm-x" title="Delete" onclick="radResDel('${id}',${i})">🗑</button>`:''}</div>${v}</div>`}).join('');
- d.innerHTML=`<div class="item rad-d"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div><strong>${radFmt(p.t)} - ${esc(p.n)}</strong>${adm?'<br><small>'+radSchedTag(p)+'</small>':''}</div><button type="button" class="btn sm dk" onclick="radOpen('${id}')">✕</button></div><h4>📚 நிகழ்ச்சி வளங்கள்</h4>${body||(p.fd?'':'<div class="empty">வளங்கள் இன்னும் சேர்க்கப்படவில்லை.</div>')}${p.fd?'<div id="radFl" class="rad-rs">📁 Drive Folder ஏற்றுகிறது…</div>':''}${p.sq?'<div id="radSq" class="rad-rs">⏩ நீண்ட ஒலிக்கோப்பு பகுதி கணக்கிடுகிறது…</div>':''}${p.rot?'<div class="rad-rs">🔁 Folder-இல் தினம் ஒரு கோப்பு (பெயர் வரிசைப்படி, முடிந்ததும் மீண்டும் முதலில்)'+(p.sd?' | தொடக்கத் தேதி '+esc(p.sd):'')+'</div>':''}${adm?`<p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" onclick="radSeq('${id}')">⏩ நீண்ட கோப்பு (தினம் 30 நிமி)</button><button type="button" class="btn sm" onclick="radRot('${id}')">🔁 Folder: தினம் ஒரு கோப்பு${p.rot?' ✅':''}</button><button type="button" class="btn sm" onclick="radFolder('${id}')">📁 Folder இணைப்பு</button><button type="button" class="btn sm" onclick="radPick()">⬆️ கோப்பு பதிவேற்று</button><input type="file" id="radF" hidden accept="audio/*,video/*,image/*,.pdf" onchange="radUp('${id}',this)"><button type="button" class="btn sm" onclick="radResAdd('${id}')">+ இணைப்பு சேர்</button><span id="radUs" class="msg"></span><button type="button" class="btn sm" onclick="radEdit('${id}')">✎ நிகழ்ச்சியைத் திருத்து</button><button type="button" class="btn sm" onclick="radDel('${id}')">🗑 நிகழ்ச்சியை நீக்கு</button></p>`:''}</div>`}
+ d.innerHTML=`<div class="item rad-d"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div><strong>${radFmt(p.t)} - ${esc(p.n)}</strong>${adm?'<br><small>'+radSchedTag(p)+'</small>':''}</div><button type="button" class="btn sm dk" onclick="radOpen('${id}')">✕</button></div><h4>📚 நிகழ்ச்சி வளங்கள்</h4>${body||(p.fd?'':'<div class="empty">வளங்கள் இன்னும் சேர்க்கப்படவில்லை.</div>')}${p.fd?'<div id="radFl" class="rad-rs">📁 Drive Folder ஏற்றுகிறது…</div>':''}${p.sq?'<div id="radSq" class="rad-rs">⏩ நீண்ட ஒலிக்கோப்பு பகுதி கணக்கிடுகிறது…</div>':''}${p.rot?'<div class="rad-rs">🔁 Folder-இல் தினம் ஒரு கோப்பு (பெயர் வரிசைப்படி, முடிந்ததும் மீண்டும் முதலில்)'+(p.sd?' | தொடக்கத் தேதி '+esc(p.sd):'')+'</div>':''}${adm?`<p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" onclick="radSeq('${id}')">⏩ நீண்ட கோப்பு (தினம் ஒரு பகுதி)</button><button type="button" class="btn sm" onclick="radRot('${id}')">🔁 Folder: தினம் ஒரு கோப்பு${p.rot?' ✅':''}</button><button type="button" class="btn sm" onclick="radFolder('${id}')">📁 Folder இணைப்பு</button><button type="button" class="btn sm" onclick="radPick()">⬆️ கோப்பு பதிவேற்று</button><input type="file" id="radF" hidden accept="audio/*,video/*,image/*,.pdf" onchange="radUp('${id}',this)"><button type="button" class="btn sm" onclick="radResAdd('${id}')">+ இணைப்பு சேர்</button><span id="radUs" class="msg"></span><button type="button" class="btn sm" onclick="radEdit('${id}')">✎ நிகழ்ச்சியைத் திருத்து</button><button type="button" class="btn sm" onclick="radDel('${id}')">🗑 நிகழ்ச்சியை நீக்கு</button></p>`:''}</div>`}
 function radDetail(){
  radDetail0();const p=radList().find(x=>x.id===RAD.open);if(p&&p.sq&&document.getElementById('radSq'))radSqInfo(p);if(!p||!p.fd||!document.getElementById('radFl'))return;
  radFolderFiles(p.fd).then(fs=>{const e=document.getElementById('radFl');if(!e)return;
@@ -1314,7 +1321,7 @@ async function radStart(p){
  if(p.sq&&p.sq.u){/* நீண்ட ஒலிக்கோப்பு: தினம் ஒரு 30 நிமிடப் பகுதி */
   const sg=await radSegment(p);if(stale())return;
   if(!sg){radMsg('⚠️ நீண்ட ஒலிக்கோப்பின் மொத்த நீளத்தை அறிய முடியவில்லை. நிகழ்ச்சியில் "மொத்த நிமிடங்கள்" கொடுக்கவும்.');radMusic();return}
-  RAD.pl=[{n:(p.sq.n||'ஒலிக்கோப்பு')+' – பகுதி '+(sg.i+1)+' / '+sg.n,u:sg.u}];RAD.i=0;RAD.seek=sg.i*1800+(el>8?el:0);
+  RAD.pl=[{n:(p.sq.n||'ஒலிக்கோப்பு')+' – பகுதி '+(sg.i+1)+' / '+sg.n,u:sg.u}];RAD.i=0;RAD.seek=sg.i*sg.s+(el>8?el:0);
   if(RAD.seek>=sg.D){radMusic();return}
   radTrack();return}
  if(items.length&&el>8){/* தாமதமாக இணைந்தால் நேரத்துக்கு ஏற்ற பகுதியிலிருந்து */
@@ -1357,13 +1364,13 @@ function radDaysSince(p){/* தொடக்கத் தேதியிலிர
  return k}
 async function radSegment(p){
  const u=radUrl({u:p.sq.u});let D=(+p.sq.m||0)*60;if(!D)D=await radDur(u);if(!D)return null;
- const n=Math.max(1,Math.ceil(D/1800));return{i:radDaysSince(p)%n,n,u,D}}
+ const sl=(p.len||RAD_SLOT)*60,n=Math.max(1,Math.ceil(D/sl));return{i:radDaysSince(p)%n,n,u,D,s:sl}}
 function radSqInfo(p){radSegment(p).then(sg=>{const e=document.getElementById('radSq');if(!e)return;
- e.innerHTML='⏩ <b>'+esc(p.sq.n||'நீண்ட ஒலிக்கோப்பு')+'</b> — இன்றைய பகுதி: '+(sg?(sg.i+1)+' / '+sg.n+' (கோப்பில் '+Math.floor(sg.i*30/60)+' மணி '+(sg.i*30%60)+' நிமிடம் முதல்)':'கணக்கிட முடியவில்லை')+(p.sd?' | தொடக்கத் தேதி '+esc(p.sd):'')})}
+ e.innerHTML='⏩ <b>'+esc(p.sq.n||'நீண்ட ஒலிக்கோப்பு')+'</b> — இன்றைய பகுதி: '+(sg?(sg.i+1)+' / '+sg.n+' (கோப்பில் '+Math.floor(sg.i*sg.s/3600)+' மணி '+(Math.round(sg.i*sg.s/60)%60)+' நிமிடம் முதல்)':'கணக்கிட முடியவில்லை')+(p.sd?' | தொடக்கத் தேதி '+esc(p.sd):'')})}
 function radDateAsk(def){const t=radTodayStr(new Date());const v=(prompt('முதல் பகுதி ஒலிபரப்பாகும் தொடக்கத் தேதி (YYYY-MM-DD). காலியாக விட்டால் இன்று:',def||t)||'').trim();if(!v)return t;if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){alert('தேதி YYYY-MM-DD வடிவில் இருக்க வேண்டும்');return null}return v}
 function radSeq(id){
  if(!isAdmin())return;const a=radList(),q=a.find(x=>x.id===id);if(!q)return;
- const u=(prompt('நீண்ட (எ.கா. 9 மணி நேர) ஒலிக்கோப்பின் Google Drive இணைப்பு (Anyone with the link) அல்லது நேரடி URL.\nஇது தினம் 30 நிமிடப் பகுதிகளாக ஒலிபரப்பாகும். நீக்க காலியாக விடவும்:',q.sq?q.sq.u:'')||'').trim();
+ const u=(prompt('நீண்ட (எ.கா. 9 மணி நேர) ஒலிக்கோப்பின் Google Drive இணைப்பு (Anyone with the link) அல்லது நேரடி URL.\nஇது நிகழ்ச்சியின் நீளத்துக்கு ஏற்ற (30 / 60 நிமிடப்) பகுதிகளாகத் தினம் ஒன்று ஒலிபரப்பாகும். நீக்க காலியாக விடவும்:',q.sq?q.sq.u:'')||'').trim();
  if(!u){if(q.sq&&confirm('நீண்ட கோப்பு அமைப்பை நீக்கவா?')){delete q.sq;RAD.open=id;radSave(a)}return}
  if(!/^https?:\/\//i.test(u)){alert('சரியான http/https இணைப்பைக் கொடுக்கவும்');return}
  const n=(prompt('கோப்பின் பெயர் (காட்சிக்கு):',q.sq?q.sq.n:'')||'').trim();
