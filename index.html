@@ -1922,13 +1922,13 @@ async function cntInit(){
 function cntRefresh(){if(CNT_API&&Date.now()-cntLast>60000){cntLast=Date.now();cntCall('a=stats').then(cntApply)}}
 /* a Teacher (not the Admin) has just logged in: the server counts each teacher once + every login */
 function cntLogin(){
- try{if(!CNT_API||!me||me.admin||me.role!=='TEACHER')return;
-  cntCall('a=tlogin&n='+encodeURIComponent(String(me.name).trim().toLowerCase())).then(cntApply)}catch(e){}
+ try{if(!CNT_API||!me||me.admin)return;
+  cntCall('a=tlogin&n='+encodeURIComponent((me.role==='TEACHER'?'':me.role+':')+String(me.name).trim().toLowerCase())).then(cntApply)}catch(e){}
 }
 function visBar(){
  let h='';
  if(CNT_API)h+=`<span class="cnt-pill">👁 Website பார்வையாளர்கள் / Visitors: <b class="cnt-v">${CNT.v?cntFmt(CNT.v):'…'}</b></span>`;
- if(isAdmin())h+=CNT_API?`<span class="cnt-pill adm">👩‍🏫 Teacher Login: <b class="cnt-t">${cntFmt(CNT.t)}</b> பேர் · மொத்த Login: <b class="cnt-tl">${cntFmt(CNT.tl)}</b> <small>(Admin மட்டும்)</small></span>`:`<span class="cnt-pill adm">⚙ Counter_Code.gs Web App URL-ஐ CNT_API-இல் சேர்க்கவும் <small>(Admin மட்டும்)</small></span>`;
+ if(isAdmin())h+=CNT_API?`<span class="cnt-pill adm">👥 Login செய்தவர்கள்: <b class="cnt-t">${cntFmt(CNT.t)}</b> பேர் · மொத்த Login: <b class="cnt-tl">${cntFmt(CNT.tl)}</b> <small>(Admin மட்டும்)</small></span>`:`<span class="cnt-pill adm">⚙ Counter_Code.gs Web App URL-ஐ CNT_API-இல் சேர்க்கவும் <small>(Admin மட்டும்)</small></span>`;
  if(isAdmin()&&!VIEW_API)h+=`<span class="cnt-pill adm">⚙ ViewCounter_Code.gs Web App URL-ஐ VIEW_API-இல் சேர்த்தால் ஒவ்வொரு file / video-இன் பார்வை எண்ணிக்கை அனைவருக்கும் ஒரே எண்ணாகத் தெரியும் <small>(Admin மட்டும்)</small></span>`;
  return h?`<div class="cntbar">${h}</div>`:'';
 }
@@ -4019,14 +4019,14 @@ const VIEW_SECS=['video','inter','cvid','tet','conl','work','cwork','demo'];
 const VIEW_NO=['home','cal','att','morning','upl','about','contact','privacy','terms','wlinks','radio'];
 const viewSec=s=>!!s&&!VIEW_NO.includes(s);
 /* Paste the Web App URL of ViewCounter_Code.gs here so that ALL visitors see one shared count per file / video */
-const VIEW_API='';
+const VIEW_API='https://script.google.com/macros/s/AKfycbzpkHnZk0plewLlMCPUwwRgdCFFIFgYpxM-YNITpCCfF3D4vQ9_xNoJQ-fz2azmvftaDQ/exec';
 let VG={},vgLast=0;
 const vgKey=id=>{let a=0x811c9dc5,b=5381;for(let i=0;i<id.length;i++){const c=id.charCodeAt(i);a^=c;a=Math.imul(a,16777619)>>>0;b=(Math.imul(b,33)+c)>>>0}return a.toString(36)+b.toString(36)};
 async function vgCall(q){if(!VIEW_API)return null;const ac=new AbortController(),to=setTimeout(()=>ac.abort(),15000);
  try{const r=await fetch(VIEW_API+(VIEW_API.indexOf('?')<0?'?':'&')+q+'&_='+Date.now(),{signal:ac.signal,redirect:'follow',cache:'no-store'});const j=JSON.parse(await r.text());return j&&j.ok?j:null}catch(e){return null}finally{clearTimeout(to)}}
 function vgPaint(){const k=cur.join('/');document.querySelectorAll('.vw[id^="vw"]').forEach(sp=>{const it=listCache[+sp.id.slice(2)];if(it)sp.textContent=viewTxt(viewN(k,it))})}
 async function vgSync(){if(!VIEW_API||!viewSec(cur[0])||Date.now()-vgLast<15000)return;vgLast=Date.now();const j=await vgCall('a=all');if(j&&j.counts){Object.assign(VG,j.counts);vgPaint()}}
-async function vgHit(id){const j=await vgCall('a=hit&k='+vgKey(id));if(j&&typeof j.n==='number'){VG[vgKey(id)]=j.n;vgPaint()}}
+async function vgHit(id){const j=await vgCall('a=hit&k='+vgKey(id)+'&b='+Math.max((+vLoc()[id]||1)-1,0));if(j&&typeof j.n==='number'){VG[vgKey(id)]=j.n;vgPaint()}}
 const vId=(k,it)=>k+'|'+(it.d||it.f||it.u||it.t);
 const vLoc=()=>{try{return JSON.parse(store.get('ks_views')||'{}')||{}}catch(e){return {}}};
 const viewN=(k,it)=>Math.max(+it.v||0,+vLoc()[vId(k,it)]||0,+VG[vgKey(vId(k,it))]||0);
