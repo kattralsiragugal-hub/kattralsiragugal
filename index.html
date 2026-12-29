@@ -5794,5 +5794,72 @@ new MutationObserver(decorate).observe(document.body,{childList:true,subtree:tru
 decorate();
 })();
 </script>
+<script>
+/* ===== Site search: every page and folder ===== */
+(function(){
+const css=document.createElement('style');
+css.textContent='#srchBtn{position:fixed;left:10px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:2147483100;background:#1a2f8f;color:#fff;border:3px solid #ffc000;border-radius:30px;padding:10px 16px;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 3px 10px #0005}#srchDlg{width:min(640px,94vw);height:80vh;border:3px solid #14213d;border-radius:16px;padding:12px;background:#fffdf5;color:#14213d}#srchDlg[open]{display:flex;flex-direction:column;gap:8px}#srchTop{display:flex;gap:6px}#srchQ{flex:1;min-width:0;font:inherit;font-size:17px;padding:10px;border:2px solid #1a2f8f;border-radius:10px}#srchRes{overflow:auto;flex:1}#srchRes button{display:block;width:100%;text-align:left;font:inherit;background:#fff;color:#14213d;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer}#srchRes small{display:block;color:#475569}@media print{#srchBtn{display:none}}';
+document.head.append(css);
+const btn=document.createElement('button');btn.id='srchBtn';btn.type='button';btn.textContent='🔍 தேடு';
+const dlg=document.createElement('dialog');dlg.id='srchDlg';
+dlg.innerHTML='<div id="srchTop"><input id="srchQ" type="search" placeholder="ஃபைல் / ஃபோல்டர் பெயர் — Search" aria-label="Search" autocomplete="off"><button type="button" class="btn dk" id="srchX" aria-label="Close">✕</button></div><div id="srchRes" aria-live="polite"></div>';
+document.body.append(btn,dlg);
+const q=dlg.querySelector('#srchQ'),res=dlg.querySelector('#srchRes'),menu=new Map();
+const norm=s=>String(s||'').normalize('NFC').toLowerCase();
+function grabMenu(){document.querySelectorAll('.hmenu button[data-name]').forEach(b=>menu.set(b.dataset.name,1))}
+new MutationObserver(grabMenu).observe(document.body,{childList:true,subtree:true});
+/* cur is set for a moment because the folder helpers read it */
+function children(path){const old=cur;cur=path;try{const t=lvT(path);if(t==='items')return null;return{t,names:t==='cls'?getCLS():t==='sg'?getSG():foldNames(path.join('/'),t)}}finally{cur=old}}
+let index=[];
+function build(){
+  index=[];grabMenu();
+  const add=(name,where,run)=>index.push({name,where,run,key:norm(name+' '+where)});
+  const walk=(path,labels)=>{
+    if(path.length>9)return;
+    let c;try{c=children(path)}catch(e){return}
+    if(!c){
+      (db.items[path.join('/')]||[]).forEach((it,i)=>{
+        if(it.pend&&!isAdmin()&&!(me&&it.by===me.name))return;
+        add('📄 '+it.t,labels.join(' › '),()=>{go(path.slice());openItem(i)});
+      });return;
+    }
+    c.names.forEach(n=>{
+      if(path[0]==='video'&&path.length===1&&!isAdmin()&&isHid('std:'+n))return;
+      const next=path.concat(n),d=dispName(n,c.t,path.join('/'));
+      add('📁 '+d,labels.join(' › '),()=>go(next));
+      walk(next,labels.concat(d));
+    });
+  };
+  const seen=new Set();
+  NAV.forEach(([k,l])=>{
+    if(k==='home'||!navOk(k))return;
+    seen.add(norm(l));add('🔘 '+l,'Home',()=>go([k]));
+    if(LV[k])walk([k],[l]);
+  });
+  menu.forEach((v,name)=>{
+    if([...seen].some(l=>l.includes(norm(name))||norm(name).includes(l)))return;
+    add('🔘 '+name,'Home',()=>{go([]);setTimeout(()=>{const b=[...document.querySelectorAll('.hmenu button[data-name]')].find(x=>x.dataset.name===name);if(b)b.click()},200)});
+  });
+  if(isAdmin()||!isHid('wlinks'))try{wlList().forEach(w=>{const u=w.u||w.url;if(/^https?:/i.test(u))add('🔗 '+(w.t||w.title||u),'Website Links',()=>window.open(u,'_blank','noopener'))})}catch(e){}
+}
+function show(){
+  const words=norm(q.value).split(/\s+/).filter(Boolean);
+  res.textContent='';
+  if(!words.length){res.textContent='தேட வேண்டிய பெயரைத் தட்டச்சு செய்யவும்.';return}
+  const hits=index.filter(x=>words.every(w=>x.key.includes(w)));
+  if(!hits.length){res.textContent='எதுவும் கிடைக்கவில்லை. வேறு சொல்லில் தேடிப் பாருங்கள்.';return}
+  hits.slice(0,100).forEach(h=>{
+    const b=document.createElement('button');b.type='button';b.textContent=h.name;
+    const s=document.createElement('small');s.textContent=h.where;b.append(s);
+    b.onclick=()=>{dlg.close();try{closeM()}catch(e){}document.getElementById('formsOv')?.remove();h.run()};
+    res.append(b);
+  });
+  if(hits.length>100)res.append('முதல் 100 முடிவுகள் மட்டும் காட்டப்படுகின்றன.');
+}
+btn.onclick=async()=>{build();q.value='';show();dlg.showModal();q.focus();try{await pull();if(dlg.open){build();show()}}catch(e){}};
+q.oninput=show;
+dlg.querySelector('#srchX').onclick=()=>dlg.close();
+})();
+</script>
 </body>
 </html>
