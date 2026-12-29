@@ -3779,7 +3779,7 @@ const nShrink=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new I
 function nbMq(){const t=document.getElementById('ntrack'),q=document.getElementById('nmq');if(!t||!q)return;
  const fit=()=>{const a=document.getElementById('ntrack'),b=document.getElementById('nmq');if(!a||!b)return;const f=a.firstElementChild,h=f?Math.ceil(f.getBoundingClientRect().height):0;if(h>0)b.style.height=(h+48)+'px';const H=b.clientHeight;b.style.setProperty('--nh',H+'px');if(a.children.length<2){a.style.animation='none'}else{a.style.animation='';a.style.animationDuration=Math.max(14,(a.scrollHeight+H)/45)+'s'}};
  window._nbFit=fit;fit();setTimeout(fit,400);setTimeout(fit,1500);if(!window._nbR){window._nbR=1;window.addEventListener('resize',()=>{window._nbFit&&window._nbFit()})}
- try{if(window._nbRO)window._nbRO.disconnect();if(window.ResizeObserver&&t.firstElementChild){window._nbRO=new ResizeObserver(()=>fit());window._nbRO.observe(t.firstElementChild)}}catch(e){}
+ try{if(window._nbRO)window._nbRO.disconnect();if(window.ResizeObserver&&t.firstElementChild){window._nbRO=new ResizeObserver(()=>requestAnimationFrame(()=>fit()));window._nbRO.observe(t.firstElementChild)}}catch(e){}
  t.querySelectorAll('img').forEach(im=>{if(!im.complete)im.addEventListener('load',fit,{once:true})});
  t.addEventListener('touchstart',()=>{t.style.animationPlayState='paused'},{passive:true});
  ['touchend','touchcancel'].forEach(e=>t.addEventListener(e,()=>setTimeout(()=>{t.style.animationPlayState=''},1500),{passive:true}))}
@@ -4444,7 +4444,7 @@ function editItem(i){if(!isAdmin())return;const k=cur.join('/'),it=(db.items[k]|
  }
  function hook(){
   al();
-  try{if(window.ResizeObserver){if(ro)ro.disconnect();ro=new ResizeObserver(al);
+  try{if(window.ResizeObserver){if(ro)ro.disconnect();ro=new ResizeObserver(()=>requestAnimationFrame(()=>al()));
    var bx=document.querySelector('.tnrow .nbfull>.box'),tc=document.querySelector('.tnrow #tcrSlot'),hs=document.querySelector('.tnrow #hmSlot');
    if(bx)ro.observe(bx);if(tc)ro.observe(tc);if(hs)ro.observe(hs)}}catch(e){}
  }
@@ -6134,6 +6134,128 @@ function mount(){
 draft=blank();
 window.newsMount=mount;
 mount();
+})();
+</script>
+<style id="ksSideCss">
+.ks3{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start;margin:12px 0}
+.ks3>#news{max-width:none;width:100%;margin:0;min-width:0}
+.ksS{display:grid;gap:12px;align-content:start;min-width:0}
+.ksP{background:#fff;border:2px solid var(--ink,#14213d);border-radius:12px;overflow:hidden}
+.ksP h3{margin:0;padding:9px 12px;background:#1f2f56;color:#fff;font-size:15px;line-height:1.5}
+.ksS.r .ksP h3{background:#8a1f3d}
+.ksP ul{list-style:none;margin:0;padding:0 12px}
+.ksP li{padding:8px 0;border-bottom:1px dashed #cfd6e6;font-size:14px;font-weight:600;line-height:1.55;overflow-wrap:anywhere}
+.ksP li:last-child{border-bottom:0}
+.ksP a{color:#14538a;text-decoration:none}
+.ksP a:hover{text-decoration:underline}
+.ksP small{display:block;color:#626880;font-weight:400;font-size:12px}
+.ksP .ksLive{max-height:360px;overflow:auto}
+@media(min-width:600px){.ks3{grid-template-columns:repeat(2,minmax(0,1fr))}.ks3>#news{grid-column:1/-1;order:-1}}
+@media(min-width:1000px){.ks3{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}.ks3>#news{grid-column:auto;order:0}}
+@media print{.ksS{display:none!important}}
+</style>
+<script id="ksSide">
+(function(){
+/* ---- இணையதள முகவரிகள்: [பெயர், முகவரி] — புதியவற்றை இங்கே சேர்க்கலாம் ---- */
+var GOV=[
+ ['தமிழ்நாடு அரசு','https://www.tn.gov.in/'],
+ ['பள்ளிக் கல்வித் துறை','https://tnschools.gov.in/'],
+ ['EMIS','https://emis.tnschools.gov.in/'],
+ ['அரசுத் தேர்வுகள் இயக்ககம் (DGE)','https://www.dge.tn.gov.in/'],
+ ['TNPSC','https://www.tnpsc.gov.in/'],
+ ['செய்தி மக்கள் தொடர்புத் துறை','https://www.dipr.tn.gov.in/'],
+ ['இ-சேவை','https://www.tnesevai.tn.gov.in/'],
+ ['கருவூலம் மற்றும் கணக்குத் துறை','https://www.karuvoolam.tn.gov.in/']
+];
+var TRB=[
+ ['TRB முகப்புப் பக்கம் (அறிவிப்புகள், What’s New)','https://www.trb.tn.gov.in/'],
+ ['TRB தேர்வுப் பலகை (Exam Dashboard)','https://trb.tn.gov.in/exam-dashboard.php']
+];
+/* ---- TRB முக்கிய நிகழ்வுகள்: [தேதி, விவரம்] — புதியதை மேலே சேர்க்கவும் ---- */
+var EVENTS=[
+ ['02-01-2027 & 03-01-2027','பணியிலுள்ள ஆசிரியர்களுக்கான சிறப்புத் தகுதித் தேர்வு (TNTET): தாள் I – ஜனவரி 2, தாள் II – ஜனவரி 3'],
+ ['23-12-2026','சிறப்பு TNTET தேர்வு நுழைவுச் சீட்டு (Hall Ticket) வெளியீடு'],
+ ['15-12-2026','சிறப்பு TNTET தேர்வுத் தேதிகள் குறித்த செய்திக் குறிப்பு'],
+ ['14-12-2026','உடற்கல்வி ஆசிரியர் – கூடுதல் தற்காலிகத் தேர்வுப் பட்டியல்'],
+ ['11-12-2026','முதுகலை ஆசிரியர் (பொருளியல்) – திருத்திய தற்காலிகத் தேர்வுப் பட்டியல்']
+];
+function el(t,x,c){var e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e}
+function link(n,u){var a=el('a',n);a.href=u;a.target='_blank';a.rel='noopener';return a}
+function panel(title,items,cls){var p=el('section','','ksP'),u=el('ul','',cls||'');p.appendChild(el('h3',title));items.forEach(function(i){u.appendChild(i)});p.appendChild(u);return p}
+function li(node,sub){var l=el('li');if(sub)l.appendChild(el('small',sub));l.appendChild(node);return l}
+/* ---- அன்றாடச் செய்திகள்: Google News RSS (தானாகப் புதுப்பிக்கும்) ---- */
+var cache={};
+function load(q,title){
+ var p=panel(title,[li(el('span','ஏற்றப்படுகிறது…'))],'ksLive'),u=p.querySelector('ul');
+ var more='https://news.google.com/search?q='+encodeURIComponent(q)+'&hl=ta&gl=IN&ceid=IN:ta';
+ var rss='https://news.google.com/rss/search?q='+encodeURIComponent(q+' when:7d')+'&hl=ta&gl=IN&ceid=IN:ta';
+ function get(url){var c=new AbortController();setTimeout(function(){c.abort()},12000);return fetch(url,{signal:c.signal}).then(function(r){if(!r.ok)throw 0;return r})}
+ cache[q]=cache[q]||get('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss)).then(function(r){return r.json()}).then(function(j){
+   if(j.status!=='ok'||!j.items.length)throw 0;
+   return j.items.map(function(i){return{t:i.title,u:i.link,d:new Date(i.pubDate.replace(' ','T')+'Z')}})
+ }).catch(function(){
+   return get('https://api.allorigins.win/raw?url='+encodeURIComponent(rss)).then(function(r){return r.text()}).then(function(x){
+     var a=[].map.call(new DOMParser().parseFromString(x,'text/xml').querySelectorAll('item'),function(i){
+       function g(n){var e=i.querySelector(n);return e?e.textContent:''}
+       return{t:g('title'),u:g('link'),d:new Date(g('pubDate'))}});
+     if(!a.length)throw 0;return a})
+ });
+ cache[q].then(function(a){
+   u.textContent='';
+   a.sort(function(x,y){return y.d-x.d}).slice(0,8).forEach(function(n){
+     if(/^https:/.test(n.u))u.appendChild(li(link(n.t,n.u),isNaN(n.d)?'':n.d.toLocaleDateString('en-GB').replace(/\//g,'-')))});
+   u.appendChild(li(link('மேலும் செய்திகள்',more)));
+ }).catch(function(){delete cache[q];u.textContent='';u.appendChild(li(link('செய்திகளை ஏற்ற முடியவில்லை. Google News-இல் பார்க்க அழுத்துங்கள்.',more)))});
+ return p}
+function sites(list){return list.map(function(s){return li(link(s[0],s[1]))})}
+/* ---- விளையாட்டு நேரலை ஸ்கோர் (ESPN) — ஒவ்வொரு நிமிடமும் புதுப்பிக்கும் ---- */
+function scores(){
+ var sec=panel('🏏 விளையாட்டு Live Score',[],'ksLive'),u=sec.querySelector('ul');
+ var LINKS=[['Cricbuzz – கிரிக்கெட்','https://www.cricbuzz.com/cricket-match/live-scores'],['ESPN – அனைத்து விளையாட்டுகள்','https://www.espn.in/']];
+ var SPORTS=[['cricket','கிரிக்கெட்'],['soccer','கால்பந்து']];
+ u.appendChild(li(el('span','ஏற்றப்படுகிறது…')));
+ function one(s){
+  return fetch('https://site.api.espn.com/apis/personalized/v2/scoreboard/header?sport='+s[0]+'&region=in&lang=en',{cache:'no-store'})
+  .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+   var out=[];
+   (j.sports||[]).forEach(function(sp){(sp.leagues||[]).forEach(function(lg){(lg.events||[]).forEach(function(e){
+    out.push({sport:s[1],league:lg.shortName||lg.name||'',e:e})})})});
+   /* நேரலைப் போட்டிகள் முதலில் */
+   out.sort(function(a,b){return (b.e.status==='in')-(a.e.status==='in')});
+   return out.slice(0,5)}).catch(function(){return null})}
+ function draw(){
+  Promise.all(SPORTS.map(one)).then(function(res){
+   u.textContent='';var ok=false,any=false;
+   res.forEach(function(list){if(!list)return;ok=true;list.forEach(function(m){
+    any=true;var box=el('div'),e=m.e;
+    (e.competitors||[]).forEach(function(c){box.appendChild(el('div',(c.displayName||c.name||'')+(c.score?'  —  '+c.score:'')))});
+    var st=e.status==='in'?'🔴 LIVE':e.status==='post'?'முடிந்தது':'வரவிருப்பது';
+    var more=e.summary||(e.fullStatus&&e.fullStatus.type&&e.fullStatus.type.shortDetail)||'';
+    if(more)box.appendChild(el('small',more));
+    u.appendChild(li(box,m.sport+' | '+m.league+' | '+st))})});
+   if(!ok)u.appendChild(li(el('span','ஸ்கோரை ஏற்ற முடியவில்லை.')));
+   else if(!any)u.appendChild(li(el('span','தற்போது போட்டிகள் இல்லை.')));
+   LINKS.forEach(function(x){u.appendChild(li(link(x[0],x[1])))});
+  })}
+ draw();
+ setInterval(function(){if(sec.isConnected&&!document.hidden)draw()},60000);
+ return sec}
+function wrap(){
+ var n=document.getElementById('news');
+ if(!n||n.parentNode.classList.contains('ks3'))return;
+ var box=el('div','','ks3'),L=el('aside','','ksS l'),R=el('aside','','ksS r');
+ L.appendChild(panel('🏛️ தமிழ்நாடு அரசு இணையதளங்கள்',sites(GOV)));
+ L.appendChild(load('தமிழ்நாடு அரசு','🗓️ அரசின் அன்றாட நிகழ்வுகள்'));
+ R.appendChild(panel('🎓 TRB இணையதளப் பக்கங்கள்',sites(TRB)));
+ R.appendChild(panel('📌 TRB முக்கிய நிகழ்வுகள்',EVENTS.map(function(e){return li(el('span',e[1]),e[0])})));
+ R.appendChild(load('ஆசிரியர் தேர்வு வாரியம் TRB','📰 TRB புதிய செய்திகள்'));
+ L.appendChild(scores());
+ R.appendChild(load('விளையாட்டு','🏆 முக்கிய விளையாட்டுச் செய்திகள்'));
+ n.parentNode.insertBefore(box,n);box.appendChild(L);box.appendChild(n);box.appendChild(R);
+}
+var app=document.getElementById('app');
+if(app)new MutationObserver(wrap).observe(app,{childList:true,subtree:true});
+wrap();
 })();
 </script>
 </body>
