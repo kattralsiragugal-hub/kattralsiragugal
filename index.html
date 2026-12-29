@@ -4629,7 +4629,7 @@ body.lbl-on .lbl-ok{outline:2px dashed #e8294b!important;outline-offset:2px;curs
 const KEY='__lbl',SEL='button,label.btn',LET=/\p{L}/u,
  DATA='.hm-i:not(.hm-m):not(.hm-add),.fold',
  SKIP='.hm-e,.eye,.x,.sic,.d,#lblFab,#lblPanel',
- ED='[onclick^="navEdit"],[onclick^="stdAct(\'e\'"],[onclick^="editFolder"]',
+ ED='[onclick^="navEdit"],[onclick^="stdAct(\'e\'"],[onclick^="editFolder"],[onclick^="hwEdit"]',
  EMPTY=[];
 let on=false,dlg=false,cRef=null,cLen=-1,cMap=new Map(),mo=null;
 const adm=()=>{try{return !!isAdmin()}catch(e){return false}};
