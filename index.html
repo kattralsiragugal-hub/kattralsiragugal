@@ -1404,9 +1404,10 @@ async function go(p){sayStop();if(cur[0]==='att'&&p[0]!=='att')FA.stop();cur=p;r
 const AD_CLIENT='ca-pub-7319133066983795',AD_SLOT='8118613765'; /* <- replace with your AdSense publisher ID and ad-unit slot ID */
 let adInit=false;
 /* விளம்பரம்: உள்ளடக்கம் உள்ள பக்கங்களில் மட்டும் (Morning page / கோப்புகள் உள்ள folder). Home, Login, About, Contact, Privacy, Terms, Upload மற்றும் காலிப் பக்கங்களில் இல்லை (Demo காணொளிப் பக்கத்தில் காணொளி இருந்தால் மட்டும் உண்டு) */
-const ADS_ON_APP=true;/* true செய்தால் மட்டுமே இந்த app திரைகளில் விளம்பரம் வரும் */ function adPage(){if(!ADS_ON_APP)return false;const s=cur[0];if(!s||s==='home'||['about','contact','privacy','terms','upl'].includes(s))return false;
- if(s==='morning')return true;
- try{return((db.items||{})[cur.join('/')]||[]).some(it=>it&&!it.pend)}catch(e){return false}}
+const ADS_ON_APP=true;/* true செய்தால் மட்டுமே இந்த app திரைகளில் விளம்பரம் வரும் */ function adPage(){if(!ADS_ON_APP)return false;const s=cur[0];
+ if(!s||['home','morning','about','contact','privacy','terms'].includes(s))return true;
+ if(s==='upl')return false;/* upload screen: a work form, not content */
+ try{return((db.items||{})[cur.join('/')]||[]).some(it=>it&&!it.pend)||!!document.querySelector('#app button.fold')}catch(e){return false}}
 function adSync(){
  const bar=document.getElementById('adBar');if(!bar)return;
  const adm=!!isAdmin()||(!me&&authOpen)||!adPage();/* hidden for Admin AND on the Login / Sign up / Forgot password screens */document.body.classList.toggle('no-ad',adm);
@@ -5861,6 +5862,49 @@ btn.onclick=async()=>{build();q.value='';show();dlg.showModal();q.focus();try{aw
 q.oninput=show;
 dlg.querySelector('#srchX').onclick=()=>dlg.close();
 })();
+</script>
+<script>
+/* ===== 📁 TEXT BOOK: its own Home button (before THB); the folder is hidden inside Teaching Resources.
+   The files stay in the same place, so uploads and links keep working. ===== */
+(function(){
+let tb=false,last=[];
+const isTB=t=>t.replace(/^📁\s*/,'').trim().toUpperCase()==='TEXT BOOK';
+function open(){tb=true;last=[];go(['video'])}
+function place(){
+  const home=[...document.querySelectorAll('.hmenu:not(.trp) button.hm-i:not(#tbBtn):not(.hm-add)')];
+  if(!home.length||!navOk('video'))return;
+  let h=document.getElementById('tbBtn');
+  if(!h){h=document.createElement('button');h.type='button';h.id='tbBtn';h.textContent='📁 TEXT BOOK';h.onclick=open}
+  const unit=h.closest('.hm-sw')||h,thb=home.find(x=>/\bTHB\b/i.test(x.textContent));
+  if(!thb){if(!unit.isConnected){const l=home[home.length-1];h.className=l.className;l.closest('.hmenu').append(h)}return}
+  const anchor=thb.closest('.hm-r,.hm-sw')||thb;
+  if(anchor.previousElementSibling===unit)return;
+  h.className=thb.className;anchor.before(unit);
+}
+function folders(){
+  if(!cur.length){tb=false;last=[];return}
+  if(cur[0]!=='video')return;
+  const f=[...document.querySelectorAll('button.fold')].find(x=>isTB(x.textContent));
+  if(!f){last=cur.slice();return}
+  if(!tb){const box=f.closest('.fwrap')||f;if(box.style.display!=='none')box.style.display='none';return}
+  /* coming Back out of TEXT BOOK skips the category list; going in opens TEXT BOOK directly */
+  const back=last.length>cur.length&&isTB(last[cur.length]||'');
+  const next=back?cur.slice(0,-1):cur.concat(f.textContent.replace(/^📁\s*/,'').trim());
+  last=next.slice();setTimeout(()=>go(next),0);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('.crumb button');
+  if(tb&&b&&/Back/.test(b.textContent)&&cur[0]==='video'&&cur.length===2){e.preventDefault();e.stopImmediatePropagation();go(['video'])}
+},true);
+let busy=false;
+new MutationObserver(()=>{if(busy)return;busy=true;queueMicrotask(()=>{busy=false;place();folders()})}).observe(document.body,{childList:true,subtree:true});
+place();
+})();
+</script>
+<script>
+/* folder lists are drawn after render() checks for ads, so check again once the page is on screen */
+(function(){let t=0;const app=document.getElementById('app');
+if(app)new MutationObserver(()=>{clearTimeout(t);t=setTimeout(adSync,200)}).observe(app,{childList:true,subtree:true});})();
 </script>
 </body>
 </html>
