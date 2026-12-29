@@ -5797,19 +5797,39 @@ function openHW(){
   const f=document.createElement('iframe');f.title='Handwriting';f.srcdoc=GAME;f.style.cssText='flex:1;width:100%;border:0';
   b.onclick=()=>o.remove();o.append(b,f);document.body.append(o);
 }
+const HWK='__hwname';
+function hwName(){const a=db&&db.folders&&db.folders[HWK];return Array.isArray(a)&&a[0]?String(a[0]):'Handwriting'}
+window.hwEdit=function(){
+  if(!isAdmin())return;
+  const v=prompt('பட்டனின் புதிய பெயர் (வெறுமையாக விட்டால் Handwriting):',hwName());
+  if(v===null)return;
+  const n=v.replace(/\s+/g,' ').trim();
+  db.folders[HWK]=n&&n!=='Handwriting'?[n]:[];save();place();
+};
 function place(){
   const all=[...document.querySelectorAll('.hmenu:not(.trp) button.hm-i:not(#hwBtn):not(.hm-add)')];
   if(!all.length)return;
   const card=all.find(x=>/ID Card/i.test(x.textContent));
   let h=document.getElementById('hwBtn');
-  if(!h){h=document.createElement('button');h.type='button';h.id='hwBtn';h.textContent='✏️ Handwriting';h.onclick=openHW}
-  const unit=h.closest('.hm-sw')||h;
-  if(!card){if(!unit.isConnected){h.className=all[all.length-1].className;all[all.length-1].closest('.hmenu').append(h)}return}
-  const anchor=card.closest('.hm-r,.hm-sw')||card;
-  unit.style.setProperty('grid-column','2','important');
-  if(anchor.nextElementSibling===unit)return;
-  h.className=card.className;   /* right column, directly under the ID Card button */
-  anchor.after(unit);
+  if(!h){h=document.createElement('button');h.type='button';h.id='hwBtn';h.onclick=openHW}
+  const name=hwName(),label='✏️ '+name;
+  if(h.textContent!==label){h.textContent=label;h.dataset.name=name}
+  let row=h.closest('#hwRow');
+  if(!row){row=document.createElement('div');row.id='hwRow';row.className='hm-r';row.append(h.closest('.hm-sw')||h)}
+  const adm=isAdmin(),hid=isHid('handwriting'),state=adm+'|'+hid;
+  if(row.dataset.state!==state){
+    row.dataset.state=state;
+    row.querySelectorAll(':scope>.hm-e').forEach(x=>x.remove());
+    if(adm)row.insertAdjacentHTML('beforeend',hideBtn('handwriting')+'<button type="button" class="hm-e" title="Edit" aria-label="Edit" onclick="hwEdit()">✎</button>');
+    row.style.display=!adm&&hid?'none':'';
+    row.style.setProperty('grid-column','2','important');
+  }
+  if(!card){if(!row.isConnected){h.className=all[all.length-1].className;all[all.length-1].closest('.hmenu').append(row)}return}
+  /* முழு ID Card வரிக்குப் பிறகு வைக்கிறோம்; அதன் 👁 அதனுடனேயே இருக்கும் */
+  const anchor=card.closest('.hm-r')||card.closest('.hm-sw')||card;
+  if(anchor.nextElementSibling===row)return;
+  h.className=card.className;
+  anchor.after(row);
 }
 new MutationObserver(place).observe(document.body,{childList:true,subtree:true});
 place();
@@ -5971,6 +5991,10 @@ if(app)new MutationObserver(()=>{clearTimeout(t);t=setTimeout(adSync,200)}).obse
 #news iframe{aspect-ratio:16/9}
 #news iframe.doc{aspect-ratio:3/4}
 #news .nw-meta{color:#626880;font-size:14px}
+#news .nw-ad{margin:12px 0 28px;text-align:center;min-width:0}
+#news .nw-ad small{display:block;color:#626880;font-size:11px;margin-bottom:4px}
+#news .nw-adnote{border:2px dashed #999;border-radius:10px;padding:14px;color:#626880;font-size:13px}
+#news .nw-ad:has(ins[data-ad-status="unfilled"]){display:none}
 #news .nw-text{white-space:pre-wrap;overflow-wrap:anywhere}
 #news .nw-share{border-top:1px solid #d9dcea;padding-top:10px;font-size:14px}
 </style>
@@ -6033,6 +6057,24 @@ function attachment(f){
  else box.append(frame('https://drive.google.com/file/d/'+id+'/preview',f.ty==='pdf'?'doc':''));
  const row=el('div','','nw-row'),a=anchor(view,'திற: '+f.n),d=anchor('https://drive.google.com/uc?export=download&id='+id,'பதிவிறக்கு');
  a.className=d.className='nw-btn';row.append(a,d);box.append(row);return box}
+/* ---- ஒவ்வொரு செய்திக்கும் தனிப் பார்வை எண்ணிக்கை ---- */
+const vName=id=>'news|'+id,vBusy=new Set();
+let vLoaded=false,vLast=0;
+const vSeen=id=>{try{return !!sessionStorage.getItem('ks_nv'+id)}catch(e){return false}};
+function vPaint(){document.querySelectorAll('#news .nw-views').forEach(e=>{const n=VG[vgKey(vName(e.dataset.id))];
+  e.textContent='👁 '+(n!==undefined?Number(n).toLocaleString('en-IN'):vLoaded?0:'…')+' பார்வைகள்'})}
+async function vHit(id){
+  if(isAdmin()||vSeen(id)||vBusy.has(id))return;
+  vBusy.add(id);
+  const j=await vgCall('a=hit&k='+vgKey(vName(id))+'&b=0');
+  if(j&&typeof j.n==='number'){VG[vgKey(vName(id))]=j.n;try{sessionStorage.setItem('ks_nv'+id,'1')}catch(e){}vPaint()}
+  vBusy.delete(id)}
+const vIO=window.IntersectionObserver?new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){vIO.unobserve(x.target);vHit(x.target.dataset.id)}})):null;
+async function vLoad(){
+  if(Date.now()-vLast<15000)return;vLast=Date.now();
+  const j=await vgCall('a=all');
+  if(j&&j.counts){Object.assign(VG,j.counts);vLoaded=true;vPaint()}}
+function vWatch(){vPaint();vLoad();document.querySelectorAll('#news .nw-views').forEach(e=>vIO?vIO.observe(e):vHit(e.dataset.id))}
 function share(p){
  const box=el('div','','nw-row nw-share');
  const url=(location.protocol.startsWith('http')?location.origin+location.pathname:SITE)+'?news='+p.id;
@@ -6044,9 +6086,30 @@ function share(p){
   btn('Instagram',()=>{copy();window.open('https://www.instagram.com/','_blank')}),
   anchor('https://twitter.com/intent/tweet?text='+q(p.title)+(url?'&url='+q(url):''),'X'),
   anchor('https://t.me/share/url?url='+q(url||'https://t.me')+'&text='+q(short),'Telegram'),info);
- box.querySelectorAll('a').forEach(a=>a.className='nw-btn');
- return box}
+  box.querySelectorAll('a').forEach(a=>a.className='nw-btn');
+  const v=el('span','','nw-views');v.dataset.id=p.id;v.style.cssText='font-weight:700;background:#eef3ff;border-radius:8px;padding:7px 12px';
+  box.insertBefore(v,info);
+  return box}
 const one=()=>+new URLSearchParams(location.search).get('news')||0;
+/* ---- ஒவ்வொரு செய்திக்கும் தனிப் பக்கம் (?news=எண்) + செய்தியின் கீழ் Google விளம்பரம் ---- */
+const canon=document.querySelector('link[rel="canonical"]'),canon0=canon?canon.href:'',title0=document.title;
+function pageMeta(p){document.title=p?p.title+' - '+title0:title0;if(canon)canon.href=p?SITE+'?news='+p.id:canon0}
+function openPost(e,id){
+  if(e.ctrlKey||e.metaKey||e.shiftKey)return;
+  e.preventDefault();history.pushState(null,'','?news='+id);mount();
+  const s=document.getElementById('news');if(s)s.scrollIntoView()}
+addEventListener('popstate',()=>mount());
+function adPush(box){const i=box.querySelector('ins');if(!i||i.dataset.done||!i.isConnected)return;i.dataset.done=1;
+  try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}}
+const adIO=window.IntersectionObserver?new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting&&x.target.offsetWidth){adIO.unobserve(x.target);adPush(x.target)}}),{rootMargin:'200px'}):null;
+function adBox(){
+  const box=el('div','','nw-ad');
+  if(isAdmin()){box.append(el('div','விளம்பர இடம் (Admin-க்கு விளம்பரம் காட்டப்படாது)','nw-adnote'));return box}
+  box.append(el('small','விளம்பரம் / Advertisement'));
+  const i=el('ins','','adsbygoogle');i.style.display='block';
+  i.setAttribute('data-ad-client',AD_CLIENT);i.setAttribute('data-ad-slot',AD_SLOT);
+  i.setAttribute('data-ad-format','auto');i.setAttribute('data-full-width-responsive','true');
+  box.append(i);return box}
 function drawList(list){
  list.textContent='';
  const id=one(),q=query.toLowerCase();
@@ -6056,7 +6119,7 @@ function drawList(list){
  if(!shown.length)list.append(el('div','செய்திகள் எதுவும் இல்லை.','nw-card'));
  (id||showAll?shown:shown.slice(0,FIRST)).forEach(p=>{
   const a=el('article','','nw-card'),t=el('div','','nw-text');linkify(t,p.text);
-  a.append(el('h3',p.title),el('div',p.date.split('-').reverse().join('-')+', '+p.cat,'nw-meta'),t);
+  const h=el('h3'),tl=el('a',p.title);tl.href='?news='+p.id;tl.style.cssText='color:inherit;text-decoration:none';tl.onclick=e=>openPost(e,p.id);h.append(tl);a.append(h,el('div',p.date.split('-').reverse().join('-')+', '+p.cat,'nw-meta'),t);
   (p.files||[]).forEach(f=>a.append(attachment(f)));
   String(p.links||'').split(/\n(?![^<]*>)/).filter(s=>s.trim()).forEach(s=>a.append(embed(s)));
   a.append(share(p));
@@ -6066,7 +6129,10 @@ function drawList(list){
      if(!b.dataset.sure){b.dataset.sure=1;b.textContent='உறுதியாக நீக்க மீண்டும் அழுத்து';return}
      put(posts().filter(x=>x.id!==p.id));drop(p.files||[]);if(draft.id===p.id)draft=blank();mount()}));
    a.append(row)}
-  list.append(a)});
+   list.append(a);
+  if(!q){const ad=adBox();list.append(ad);if(ad.querySelector('ins'))setTimeout(()=>adIO?adIO.observe(ad):adPush(ad),0)}});
+  pageMeta(id?shown[0]:null);
+  setTimeout(vWatch,0);
  if(!id&&!showAll&&shown.length>FIRST){const more=btn('Read more – மேலும் செய்திகள் ('+(shown.length-FIRST)+')',()=>{showAll=true;drawList(list)},'nw-main');more.style.cssText='display:block;margin:12px auto';list.append(more)}
  if(id&&shown.length&&!scrolled){scrolled=true;setTimeout(()=>{const s=document.getElementById('news');if(s)s.scrollIntoView()},600)}}
 /* நீக்கப்பட்ட செய்தியின் கோப்புகளை Drive-இலிருந்தும் நீக்கு */
