@@ -5748,15 +5748,16 @@ function openHW(){
 function place(){
   const all=[...document.querySelectorAll('.hmenu:not(.trp) button.hm-i:not(#hwBtn):not(.hm-add)')];
   if(!all.length)return;
-  const nilp=all.find(x=>/NILP/i.test(x.textContent));
+  const card=all.find(x=>/ID Card/i.test(x.textContent));
   let h=document.getElementById('hwBtn');
-  const anchor=nilp&&(nilp.closest('.hm-r,.hm-sw')||nilp);
-  const unit=h&&(h.closest('.hm-sw')||h);
-  if(h&&(!anchor||anchor.nextElementSibling===unit))return;
   if(!h){h=document.createElement('button');h.type='button';h.id='hwBtn';h.textContent='✏️ Handwriting';h.onclick=openHW}
-  h.className=(nilp||all[all.length-1]).className;
-  if(anchor)anchor.after(unit||h);
-  else{const m=document.querySelectorAll('.hmenu:not(.trp)');m[m.length-1].append(h)}
+  const unit=h.closest('.hm-sw')||h;
+  if(!card){if(!unit.isConnected){h.className=all[all.length-1].className;all[all.length-1].closest('.hmenu').append(h)}return}
+  const anchor=card.closest('.hm-r,.hm-sw')||card;
+  unit.style.setProperty('grid-column','2','important');
+  if(anchor.nextElementSibling===unit)return;
+  h.className=card.className;   /* right column, directly under the ID Card button */
+  anchor.after(unit);
 }
 new MutationObserver(place).observe(document.body,{childList:true,subtree:true});
 place();
