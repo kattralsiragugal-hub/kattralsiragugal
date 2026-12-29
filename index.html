@@ -5979,17 +5979,30 @@ if(app)new MutationObserver(()=>{clearTimeout(t);t=setTimeout(adSync,200)}).obse
 (function(){
 const KEY='__news', CATKEY='__newscats';
 const CATS=["கல்வி","பள்ளி","அலுவலகம்","ஆசிரியர்"];
-let cat='', query='', draft=blank(), note='', busy=false, showAll=false, scrolled=false;
+let cat='', query='', draft, note='', busy=false, showAll=false, scrolled=false;
 const FIRST=3, SITE='https://kattralsiragugal.co.in/';
 function today(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
-function blank(){return{id:null,title:'',cat:CATS[0],date:today(),text:'',links:'',files:[]}}
-const added=()=>{const a=(db.folders||{})[CATKEY];return Array.isArray(a)?a:[]};
-const cats=()=>CATS.concat(added().filter(c=>!CATS.includes(c)));
-function addCat(){if(!isAdmin())return;const n=(prompt('புதிய பிரிவின் பெயர்:','')||'').replace(/\s+/g,' ').trim();if(!n)return;
- if(n==='அனைத்தும்'||cats().some(c=>c.toLowerCase()===n.toLowerCase()))return alert('இந்தப் பிரிவு ஏற்கனவே உள்ளது.');
- db.folders[CATKEY]=added().concat(n);save();mount()}
+function blank(){return{id:null,title:'',cat:cats()[0],date:today(),text:'',links:'',files:[]}}
+/* பிரிவுப் பட்டியல்: 'f|பெயர்' = அடிப்படைப் பிரிவு, 'a|பெயர்' = Admin சேர்த்தது (சேர்த்ததை மட்டுமே நீக்கலாம்) */
+const LISTKEY='__newscatlist';
+function catRows(){const F=db.folders||{},a=F[LISTKEY];
+ if(Array.isArray(a)&&a.length)return a.map(x=>({fixed:x[0]==='f',n:String(x).slice(2)}));
+ const old=Array.isArray(F[CATKEY])?F[CATKEY]:[];
+ return CATS.map(n=>({fixed:true,n})).concat(old.filter(n=>!CATS.includes(n)).map(n=>({fixed:false,n})))}
+const cats=()=>catRows().map(r=>r.n);
+const putCats=rows=>{db.folders[LISTKEY]=rows.map(r=>(r.fixed?'f|':'a|')+r.n);save()};
+function askName(msg,def,self){const n=(prompt(msg,def)||'').replace(/\s+/g,' ').trim();if(!n||n===self)return'';
+ if(n==='அனைத்தும்'||cats().some(c=>c!==self&&c.toLowerCase()===n.toLowerCase())){alert('இந்தப் பிரிவு ஏற்கனவே உள்ளது.');return''}
+ return n}
+function addCat(){if(!isAdmin())return;const n=askName('புதிய பிரிவின் பெயர்:','','');if(!n)return;
+ putCats(catRows().concat({fixed:false,n}));mount()}
+async function editCat(c){if(!isAdmin()||busy)return;const n=askName('பிரிவின் பெயரைத் திருத்துங்கள்:',c,c);if(!n)return;
+ busy=true;try{if(REMOTE&&!dirty)await pull()}catch(e){}busy=false;
+ putCats(catRows().map(r=>r.n===c?{fixed:r.fixed,n}:r));
+ put(posts().map(p=>p.cat===c?Object.assign(p,{cat:n}):p));/* அந்தப் பிரிவின் செய்திகளும் புதிய பெயருக்கு மாறும் */
+ if(cat===c)cat=n;if(draft.cat===c)draft.cat=n;mount()}
 function delCat(c){if(!isAdmin()||!confirm('"'+c+'" பிரிவை நீக்கவா? அதிலுள்ள செய்திகள் "அனைத்தும்" பகுதியில் இருக்கும்.'))return;
- db.folders[CATKEY]=added().filter(x=>x!==c);if(cat===c)cat='';if(draft.cat===c)draft.cat=CATS[0];save();mount()}
+ putCats(catRows().filter(r=>r.n!==c));if(cat===c)cat='';if(draft.cat===c)draft.cat=cats()[0];mount()}
 function posts(){const a=(db.folders||{})[KEY];if(!Array.isArray(a))return[];
  return a.map(s=>{try{return JSON.parse(s)}catch(e){return null}}).filter(Boolean)}
 function put(list){db.folders[KEY]=list.map(p=>JSON.stringify(p));save()}
@@ -6108,12 +6121,17 @@ function mount(){
  const list=el('div'),search=el('input'),bar=el('div','','nw-row');
  search.type='search';search.placeholder='செய்திகளைத் தேடுங்கள்';search.value=query;
  search.oninput=()=>{query=search.value;showAll=false;drawList(list)};
- ['',...cats()].forEach(c=>{bar.append(btn(c||'அனைத்தும்',()=>{cat=c;showAll=false;history.replaceState(null,'',location.pathname);mount()},c===cat?'on':''));
-  if(isAdmin()&&c&&!CATS.includes(c)){const x=btn('✕',()=>delCat(c));x.title=c+' பிரிவை நீக்கு';x.setAttribute('aria-label',x.title);bar.append(x)}});
+ [{n:'',fixed:true},...catRows()].forEach(r=>{const c=r.n,grp=el('span');grp.style.cssText='display:inline-flex;gap:2px;align-items:center';
+  grp.append(btn(c||'அனைத்தும்',()=>{cat=c;showAll=false;history.replaceState(null,'',location.pathname);mount()},c===cat?'on':''));
+  if(isAdmin()&&c){const tool=(t,label,fn)=>{const x=btn(t,fn);x.title=label;x.setAttribute('aria-label',label);x.style.padding='6px 9px';grp.append(x)};
+   tool('✎',c+' பெயரைத் திருத்து',()=>editCat(c));
+   if(!r.fixed)tool('✕',c+' பிரிவை நீக்கு',()=>delCat(c))}
+  bar.append(grp)});
  if(isAdmin())bar.append(btn('+ பிரிவு சேர்',addCat));
  if(isAdmin())s.append(form());
  s.append(search,bar,list);
  drawList(list)}
+draft=blank();
 window.newsMount=mount;
 mount();
 })();
