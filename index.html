@@ -1937,7 +1937,7 @@ setTimeout(cntInit,400);
 function home(){
  shell(`${pendBox()}<div class="tnrow"><div id="tcrSlot"></div>${!isAdmin()&&isHid('notif')?'':`<div class="home" style="grid-template-columns:1fr">
   <div class="nbfull"><h3>அறிவிப்பு - Notification ${isAdmin()?hideBtn('notif'):''}${isAdmin()&&isHid('notif')?' <small>(Hidden)</small>':''}</h3><div class="box"><div class="nmq" id="nmq">${notifs().length?`<div class="ntrack" id="ntrack">${notifs().map((n,i)=>nCard(n,i)).join('')}</div>`:'<em>No notifications yet.</em>'}</div>
-  ${isAdmin()?`<p><button class="btn sm" onclick="editNotif(-1)">+ Add notification</button>${notifs().length>1?' <button class="btn sm rd" onclick="delNotif(-1)">Delete all</button>':''}</p>`:''}</div></div></div>`}<div id="hmSlot" class="hmenu hmR">${hmFour()}</div></div>${menuRow()}${visBar()}`);nbMq();nbAuto();cntRefresh();
+  ${isAdmin()?`<p><button class="btn sm" onclick="editNotif(-1)">+ Add notification</button>${notifs().length>1?' <button class="btn sm rd" onclick="delNotif(-1)">Delete all</button>':''}</p>`:''}</div></div></div>`}<div id="hmSlot" class="hmenu hmR">${hmFour()}</div></div>${menuRow()}${visBar()}<section id="news"></section>`);nbMq();nbAuto();cntRefresh();if(window.newsMount)newsMount();
 }
 /* School Morning Prayer Activities: இன்றைய திருக்குறள் / பழமொழி / புதிர் / முக்கிய செய்திகள் */
 /* ---- School Morning Prayer Activities: கூடுதல் தினசரிப் பகுதிகள் (தினம் ஒரு பதிவு) ---- */
@@ -4108,7 +4108,7 @@ const ATT_API='https://script.google.com/macros/s/AKfycbxSiW8Xop1Ov-REaRskhNhkVs
 const FA=(()=>{
 const L=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},W=(k,x)=>{try{localStorage.setItem(k,JSON.stringify(x))}catch(e){}};
 const REM=/^https:\/\/script\.google\.com\//.test(ATT_API),CDN='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/';
-let S=L('fa_students',[]),A=L('fa_att',{}),Q=L('fa_q',[]),tab='att',ready=false,stream=null,timer=null,matcher=null,busy=false,starting=false,flushing=false,streak={},samples=[],libP=null;
+let S=L('fa_students',[]),A=L('fa_att',{}),Q=L('fa_q',[]),tab='att',ready=false,stream=null,timer=null,matcher=null,busy=false,starting=false,flushing=false,streak={},samples=[],thumbs=[],libP=null,camP=null,face='user',capturing=false,wantCam=0;
 const g=i=>document.getElementById('fa-'+i),say=t=>{const e=g('st');if(e)e.textContent=t},today=()=>new Date().toLocaleDateString('en-CA');
 const sv=()=>{W('fa_students',S);W('fa_att',A)},note=(t,c)=>{const e=g('sync');if(e){e.textContent=t;e.style.color=c||''}};
 const sorted=()=>[...S].sort((x,y)=>(x.cls+x.name).localeCompare(y.cls+y.name));
@@ -4122,7 +4122,7 @@ function push(op){if(!REM)return;Q.push(op);W('fa_q',Q);flush()}
 async function flush(){
  if(!REM||flushing)return true;flushing=true;let ok=true;
  try{while(Q.length){note('Google Sheet-க்கு அனுப்புகிறது…');const r=await call(Q[0]);
-  if(!r.ok&&/authoris|setup/i.test(r.err||'')){note('⚠ '+r.err,'#c62828');ok=false;break}
+  if(!r.ok&&/authoris|setup|unexpected reply/i.test(r.err||'')){note('⚠ '+r.err+' (தரவு பாதுகாப்பாக உள்ளது; மீண்டும் அனுப்பப்படும்)','#c62828');ok=false;break}
   if(!r.ok)note('⚠ '+(r.err||'பிழை'),'#c62828');
   Q.shift();W('fa_q',Q)}
   if(ok&&!Q.length)note('✓ Google Sheet ஒத்திசைந்தது',GRN())}
@@ -4145,23 +4145,44 @@ async function sync(){
 
 /* ---- camera ---- */
 function lib(){if(window.faceapi)return Promise.resolve();return libP||(libP=new Promise((ok,no)=>{const s=document.createElement('script');s.src=CDN+'dist/face-api.js';s.onload=ok;s.onerror=()=>{libP=null;no(0)};document.head.appendChild(s)}))}
-async function ensureCam(){
- if(!ready){
-  say('நூலகம் ஏற்றப்படுகிறது… (இணையம் தேவை)');
-  try{await lib();say('மாதிரிகள் ஏற்றப்படுகின்றன…');const M=CDN+'model/';await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(M),faceapi.nets.faceLandmark68Net.loadFromUri(M),faceapi.nets.faceRecognitionNet.loadFromUri(M)])}
-  catch(e){say('இணையம் தேவை: நூலகம்/மாதிரிகள் ஏற்றப்படவில்லை');throw e}
-  ready=true}
- if(!stream){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:480,height:360}})}catch(e){say('கேமரா அனுமதி கிடைக்கவில்லை');throw e}}
- const v=g('v');if(v.srcObject!==stream){v.srcObject=stream;await v.play()}
+function camError(e){
+ const n=e&&e.name;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return 'இந்த Browser-இல் கேமரா இயங்காது. Chrome / Safari-இல் நேரடியாகத் திறக்கவும், அல்லது "புகைப்படத்தைத் தேர்வு செய்" பயன்படுத்தவும்.';
+ if(n==='NotAllowedError'||n==='SecurityError')return 'கேமரா அனுமதி மறுக்கப்பட்டது. முகவரிப் பட்டையில் 🔒 → Camera → Allow செய்து பக்கத்தை Reload செய்யவும்.';
+ if(n==='NotFoundError'||n==='OverconstrainedError')return 'கேமரா கிடைக்கவில்லை.';
+ if(n==='NotReadableError')return 'கேமராவை வேறொரு App பயன்படுத்துகிறது. அதை மூடிவிட்டு மீண்டும் முயலவும்.';
+ return 'கேமராவைத் திறக்க முடியவில்லை.'}
+async function models(){
+ if(ready)return;
+ say('நூலகம் ஏற்றப்படுகிறது… (இணையம் தேவை)');
+ try{await lib();say('மாதிரிகள் ஏற்றப்படுகின்றன… முதல் முறை சில விநாடிகள் ஆகும்');const M=CDN+'model/';await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(M),faceapi.nets.faceLandmark68Net.loadFromUri(M),faceapi.nets.faceRecognitionNet.loadFromUri(M)])}
+ catch(e){say('இணையம் தேவை: நூலகம்/மாதிரிகள் ஏற்றப்படவில்லை');throw e}
+ ready=true}
+const alive=()=>!!stream&&stream.getVideoTracks().some(t=>t.readyState==='live');
+async function openCam(){
+ if(!alive()){
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  say('கேமரா திறக்கப்படுகிறது…');const want=wantCam;let st;
+  try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:face,width:{ideal:640},height:{ideal:480}}})}catch(e){say(camError(e));throw e}
+  if(want!==wantCam||!g('v')){st.getTracks().forEach(t=>t.stop());throw new Error('stopped')}/* page / tab changed while waiting */
+  stream=st}
+ const v=g('v');v.style.transform=face==='user'?'scaleX(-1)':'none';
+ if(v.srcObject!==stream)v.srcObject=stream;
+ try{await v.play()}catch(e){}
+ for(let i=0;i<50&&v.readyState<2;i++)await new Promise(z=>setTimeout(z,100));
+ if(v.readyState<2){say('கேமரா படம் வரவில்லை. மீண்டும் முயலவும்.');throw new Error('noframe')}
  say('தயார்')}
-function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}const v=g('v');if(v)v.srcObject=null;say('கேமரா நிறுத்தப்பட்டுள்ளது')}
+function ensureCam(){return camP||(camP=(async()=>{await openCam();await models();say('தயார்')})().finally(()=>{camP=null}))}
+async function flip(){face=face==='user'?'environment':'user';stopCam();try{await ensureCam()}catch(e){}}
+async function openBtn(){try{await ensureCam();say('முகத்தை நடுவில் வைத்து "படம் பதிவு" அழுத்தவும்')}catch(e){}}
+function stopCam(){wantCam++;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}const v=g('v');if(v)v.srcObject=null;say('கேமரா நிறுத்தப்பட்டுள்ளது')}
 function stopAtt(){clearInterval(timer);timer=null;const b=g('go');if(b)b.textContent='தொடங்கு'}
 const stop=()=>{stopAtt();stopCam()};
 
 /* ---- attendance ---- */
 async function start(){
  if(timer){stopAtt();return}if(starting)return;prime();
- if(!S.length){say('முதலில் மாணவர்களைச் சேர்க்கவும்');return}
+ if(!S.some(s=>(s.desc||[]).length)){say('முதலில் மாணவர்களைச் சேர்க்கவும்');return}
  starting=true;try{await ensureCam()}catch(e){starting=false;return}starting=false;
  matcher=new faceapi.FaceMatcher(S.filter(s=>(s.desc||[]).length).map(s=>new faceapi.LabeledFaceDescriptors(s.id,s.desc.map(d=>new Float32Array(d)))),0.45);
  streak={};g('go').textContent='நிறுத்து';timer=setInterval(scan,800)}
@@ -4178,7 +4199,7 @@ function mark(id){
  const d=today(),s=g('ses').value,m=slot(d,s);if(m[id])return;
  const t=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
  m[id]=t;sv();push({action:'att_set',date:d,session:s,id,time:t});renderLog();
- try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();o.stop(a.currentTime+.15)}catch(e){}
+ try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.onended=()=>a.close();o.start();o.stop(a.currentTime+.15)}catch(e){}
  navigator.vibrate&&navigator.vibrate(100);const n=S.find(x=>x.id===id);if(n)speak(n)}
 let noTa=false;
 function prime(){try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}}
@@ -4193,16 +4214,43 @@ function renderLog(){
  e.innerHTML=Object.keys(m).sort((x,y)=>String(m[y]).localeCompare(String(m[x]))).map(id=>{const n=S.find(x=>x.id===id);return n?`<div><b>${esc(n.name)}</b><span>${esc(n.cls)} · ${esc(m[id])} ✓</span></div>`:''}).join('')}
 
 /* ---- students ---- */
+/* one photo -> one face sample. src = live video or a chosen picture */
+async function addSample(src){
+ const rs=await faceapi.detectAllFaces(src,new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:.4})).withFaceLandmarks().withFaceDescriptors();
+ if(!rs.length){say('முகம் தெரியவில்லை. வெளிச்சத்தில், முகத்தை நேராக வைத்து மீண்டும் முயலவும்');return}
+ if(rs.length>1){say('ஒன்றுக்கு மேற்பட்ட முகங்கள் உள்ளன. ஒரு மாணவர் மட்டும் இருக்க வேண்டும்');return}
+ const b=rs[0].detection.box,c=document.createElement('canvas');c.width=c.height=80;
+ const side=Math.max(b.width,b.height)*1.3;c.getContext('2d').drawImage(src,b.x+b.width/2-side/2,b.y+b.height/2-side/2,side,side,0,0,80,80);
+ samples.push(Array.from(rs[0].descriptor,x=>+x.toFixed(4)));thumbs.push(c.toDataURL('image/jpeg',.8));renderShots();
+ say(samples.length<3?'பதிவு '+samples.length+'/3 ✓ — சிறிது திரும்பி அடுத்த படம் எடுக்கவும்':'3 படங்கள் தயார் ✓ — இப்போது "சேமி" அழுத்தவும்')}
+function renderShots(){
+ const c=g('cnt');if(c)c.textContent=samples.length;const e=g('shots');if(!e)return;e.textContent='';
+ thumbs.forEach((u,i)=>{const b=document.createElement('div');b.style.cssText='cursor:pointer;position:relative;width:72px;height:72px';b.title='இந்தப் படத்தை நீக்கத் தொடவும்';b.setAttribute('role','button');b.tabIndex=0;b.setAttribute('aria-label',b.title);
+  b.innerHTML='<img alt="" width="72" height="72" style="border-radius:10px;display:block"><span style="position:absolute;top:-4px;right:-4px;background:#c62828;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px;font-size:13px">✕</span>';
+  b.querySelector('img').src=u;b.onclick=()=>{samples.splice(i,1);thumbs.splice(i,1);renderShots()};e.append(b)})}
 async function cap(){
- try{await ensureCam()}catch(e){return}
- const r=await faceapi.detectSingleFace(g('v'),opt()).withFaceLandmarks().withFaceDescriptor();
- if(!r){say('முகம் தெரியவில்லை; மீண்டும் முயலவும்');return}
- samples.push(Array.from(r.descriptor,x=>+x.toFixed(4)));g('cnt').textContent=samples.length;say('பதிவு செய்யப்பட்டது ✓')}
+ if(capturing)return;
+ if(samples.length>=5){say('5 படங்கள் போதும். "சேமி" அழுத்தவும்');return}
+ if(!alive()||!ready){await openBtn();return}/* first press only opens the camera, so the face can be positioned */
+ capturing=true;say('முகம் பார்க்கப்படுகிறது…');
+ try{await ensureCam();await addSample(g('v'))}catch(e){say('படம் எடுக்க முடியவில்லை. மீண்டும் முயலவும்')}
+ capturing=false}
+async function fromFile(inp){
+ const f=inp.files&&inp.files[0];inp.value='';if(!f||capturing)return;
+ if(samples.length>=5){say('5 படங்கள் போதும். "சேமி" அழுத்தவும்');return}
+ capturing=true;const u=URL.createObjectURL(f);
+ try{await models();say('முகம் பார்க்கப்படுகிறது…');
+  const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=u});
+  const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  await addSample(c)}
+ catch(e){say('இந்தப் படத்தைப் பயன்படுத்த முடியவில்லை')}
+ URL.revokeObjectURL(u);capturing=false}
 function save(){
- const n=g('nm').value.trim();if(!n){say('பெயரை உள்ளிடவும்');return}
+ const n=g('nm').value.trim();if(!n){say('பெயரை உள்ளிடவும்');g('nm').focus();return}
+ const cl=g('cl').value.trim();if(S.some(x=>x.name.toLowerCase()===n.toLowerCase()&&(x.cls||'')===cl)&&!confirm('"'+n+'" இந்த வகுப்பில் ஏற்கனவே உள்ளார். மீண்டும் சேர்க்கவா?'))return;
  if(samples.length<3){say('3 படங்கள் பதிவு செய்யவும்');return}
  const s={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:n,cls:g('cl').value.trim(),desc:samples};
- S.push(s);sv();push({action:'att_add',student:s});samples=[];g('cnt').textContent=0;g('nm').value='';g('cl').value='';say('சேமிக்கப்பட்டது ✓');renderList()}
+ S.push(s);sv();push({action:'att_add',student:s});samples=[];thumbs=[];renderShots();g('nm').value='';say(n+' சேமிக்கப்பட்டார் ✓');renderList()}/* class is kept for the next student */
 function renderList(){const e=g('list');if(e)e.innerHTML=S.map(s=>`<div><span><b>${esc(s.name)}</b> · ${esc(s.cls)}</span><button class="fa-del" onclick="FA.del('${esc(s.id)}')">நீக்கு</button></div>`).join('')}
 function del(id){if(!confirm('இந்த மாணவரையும் முகத் தரவையும் நீக்கவா?'))return;S=S.filter(s=>s.id!==id);sv();push({action:'att_del',id});renderList()}
 
@@ -4223,19 +4271,22 @@ async function csv(){
 /* ---- view ---- */
 function show(t){
  tab=t;['att','enr','rep'].forEach(k=>{g('p-'+k).hidden=k!==t;g('t-'+k).classList.toggle('on',k===t)});
- g('cam').hidden=t==='rep';stopAtt();
+ g('cam').hidden=t==='rep';g('camrow').hidden=t==='rep';stopAtt();
  if(t==='rep'){stopCam();renderRep()}if(t==='enr')renderList();if(t==='att')renderLog()}
 function html(){return `<div id="fa"><div class="fa-sync" id="fa-sync">${REM?'':'⚠ Google Sheet இணைக்கப்படவில்லை: தரவு இந்த browser-இல் மட்டும் சேமிக்கப்படும்.'}</div>
 <div class="fa-tabs">${[['att','வருகை'],['enr','மாணவர்'],['rep','அறிக்கை']].map(([k,l])=>`<button id="fa-t-${k}" onclick="FA.show('${k}')">${l}</button>`).join('')}</div>
-<div id="fa-cam"><video id="fa-v" playsinline muted></video><div id="fa-st">கேமரா நிறுத்தப்பட்டுள்ளது</div></div>
+<div id="fa-cam"><video id="fa-v" autoplay playsinline muted></video><div id="fa-st">கேமரா நிறுத்தப்பட்டுள்ளது</div></div>
+<div class="fr" id="fa-camrow"><button type="button" onclick="FA.open()">📷 கேமராவைத் திற</button><button type="button" onclick="FA.flip()">🔄 முன் / பின் கேமரா</button><button type="button" onclick="FA.stop()">⏹ நிறுத்து</button></div>
 <div class="fa-p" id="fa-p-att"><div class="fr"><select id="fa-ses" onchange="FA.log()"><option value="am">காலை</option><option value="pm">மாலை</option></select><button id="fa-go" onclick="FA.start()">தொடங்கு</button></div><label><input type="checkbox" id="fa-vo" checked style="width:auto;flex:none"> 🔊 குரல் அறிவிப்பு (பெயர், வகுப்பு)</label><div class="fl" id="fa-log"></div></div>
-<div class="fa-p" id="fa-p-enr"><div class="fr"><input id="fa-nm" placeholder="மாணவர் பெயர்"><input id="fa-cl" placeholder="வகுப்பு"></div><div class="fr"><button onclick="FA.cap()">படம் பதிவு (<span id="fa-cnt">0</span>/3)</button><button onclick="FA.save()">சேமி</button></div><small>வெவ்வேறு கோணங்களில் 3 முறை பதிவு செய்யவும்.</small><div class="fl" id="fa-list"></div></div>
+<div class="fa-p" id="fa-p-enr"><div class="fr"><input id="fa-nm" placeholder="மாணவர் பெயர்"><input id="fa-cl" placeholder="வகுப்பு"></div><div class="fr"><button onclick="FA.cap()">படம் பதிவு (<span id="fa-cnt">0</span>/3)</button><button onclick="FA.save()">சேமி</button></div><div id="fa-shots" style="display:flex;gap:10px;flex-wrap:wrap;margin:8px 0"></div><label style="display:block;margin:6px 0">📁 அல்லது புகைப்படத்தைத் தேர்வு செய்: <input type="file" accept="image/*" onchange="FA.file(this)"></label><small>வெவ்வேறு கோணங்களில் 3 படங்கள் பதிவு செய்யவும்.</small><div class="fl" id="fa-list"></div></div>
 <div class="fa-p" id="fa-p-rep"><div class="fr"><input type="date" id="fa-dt" onchange="FA.rep()"><button onclick="FA.csv()">CSV பகிர்</button></div><div class="fa-tw"><table id="fa-tb"></table></div></div></div>`}
 function mount(){
- g('dt').value=today();g('ses').value=new Date().getHours()<12?'am':'pm';g('cnt').textContent=samples.length;show(tab);
- const v=g('v');if(stream){v.srcObject=stream;v.play().catch(()=>{});if(timer)g('go').textContent='நிறுத்து'}
+ g('dt').value=today();g('ses').value=new Date().getHours()<12?'am':'pm';renderShots();show(tab);
+ if(alive())openCam().catch(()=>{});
  sync()}
-return{html,mount,show,stop,start,cap,save,del,tg,csv,rep:renderRep,log:renderLog}})();
+/* release the camera when the page is left or the phone screen is off */
+setInterval(()=>{if(stream&&!g('v'))stop()},1000);document.addEventListener('visibilitychange',()=>{if(document.hidden&&(stream||camP))stop()});
+return{html,mount,show,stop,start,cap,save,del,tg,csv,flip,open:openBtn,file:fromFile,rep:renderRep,log:renderLog}})();
 
 render();
 setTimeout(()=>{try{nbLoad()}catch(e){}try{vtLoad()}catch(e){}},0);/* செய்திகளையும் வரலாற்றையும் பக்கம் திறந்தவுடனே பின்னணியில் பெறும் → Morning Prayer பக்கம் உடனே தெரியும் */
@@ -5805,7 +5856,7 @@ document.head.append(css);
 const btn=document.createElement('button');btn.id='srchBtn';btn.type='button';btn.textContent='🔍 தேடு';
 const dlg=document.createElement('dialog');dlg.id='srchDlg';
 dlg.innerHTML='<div id="srchTop"><input id="srchQ" type="search" placeholder="ஃபைல் / ஃபோல்டர் பெயர் — Search" aria-label="Search" autocomplete="off"><button type="button" class="btn dk" id="srchX" aria-label="Close">✕</button></div><div id="srchRes" aria-live="polite"></div>';
-document.body.append(btn,dlg);
+document.body.append(dlg);/* மிதக்கும் தேடு பட்டன் நீக்கப்பட்டது */
 const q=dlg.querySelector('#srchQ'),res=dlg.querySelector('#srchRes'),menu=new Map();
 const norm=s=>String(s||'').normalize('NFC').toLowerCase();
 function grabMenu(){document.querySelectorAll('.hmenu button[data-name]').forEach(b=>menu.set(b.dataset.name,1))}
@@ -5905,6 +5956,167 @@ place();
 /* folder lists are drawn after render() checks for ads, so check again once the page is on screen */
 (function(){let t=0;const app=document.getElementById('app');
 if(app)new MutationObserver(()=>{clearTimeout(t);t=setTimeout(adSync,200)}).observe(app,{childList:true,subtree:true});})();
+</script>
+<style>
+#news{max-width:820px;margin:16px auto}
+#news .nw-card{background:#fff;border:1px solid #d9dcea;border-radius:12px;padding:16px;margin:12px 0}
+#news .nw-card h3{margin:0;color:#24327a;line-height:1.5;text-align:left;overflow-wrap:anywhere}
+#news input:not([type=file]),#news select,#news textarea{width:100%;margin-bottom:10px}
+#news .nw-btn{font:inherit;font-size:15px;cursor:pointer;display:inline-block;background:#fff;color:#171a2b;border:1px solid #d9dcea;border-radius:8px;padding:7px 12px;text-decoration:none}
+#news .nw-btn.on,#news .nw-main{background:#f4b400;border-color:#f4b400;font-weight:700}
+#news .nw-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
+#news a{overflow-wrap:anywhere}
+#news img,#news iframe{display:block;width:100%;border:0;border-radius:6px;margin:10px 0}
+#news img{max-height:460px;object-fit:contain}
+#news iframe{aspect-ratio:16/9}
+#news iframe.doc{aspect-ratio:3/4}
+#news .nw-meta{color:#626880;font-size:14px}
+#news .nw-text{white-space:pre-wrap;overflow-wrap:anywhere}
+#news .nw-share{border-top:1px solid #d9dcea;padding-top:10px;font-size:14px}
+</style>
+<script>
+/* ---------- செய்திப் பகுதி (Visitors வரிக்குக் கீழே). தரவு db.folders-இல் சேமிக்கப்பட்டு Drive-உடன் ஒத்திசையும் ---------- */
+(function(){
+const KEY='__news', CATKEY='__newscats';
+const CATS=["கல்வி","பள்ளி","அலுவலகம்","ஆசிரியர்"];
+let cat='', query='', draft=blank(), note='', busy=false, showAll=false, scrolled=false;
+const FIRST=3, SITE='https://kattralsiragugal.co.in/';
+function today(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
+function blank(){return{id:null,title:'',cat:CATS[0],date:today(),text:'',links:'',files:[]}}
+const added=()=>{const a=(db.folders||{})[CATKEY];return Array.isArray(a)?a:[]};
+const cats=()=>CATS.concat(added().filter(c=>!CATS.includes(c)));
+function addCat(){if(!isAdmin())return;const n=(prompt('புதிய பிரிவின் பெயர்:','')||'').replace(/\s+/g,' ').trim();if(!n)return;
+ if(n==='அனைத்தும்'||cats().some(c=>c.toLowerCase()===n.toLowerCase()))return alert('இந்தப் பிரிவு ஏற்கனவே உள்ளது.');
+ db.folders[CATKEY]=added().concat(n);save();mount()}
+function delCat(c){if(!isAdmin()||!confirm('"'+c+'" பிரிவை நீக்கவா? அதிலுள்ள செய்திகள் "அனைத்தும்" பகுதியில் இருக்கும்.'))return;
+ db.folders[CATKEY]=added().filter(x=>x!==c);if(cat===c)cat='';if(draft.cat===c)draft.cat=CATS[0];save();mount()}
+function posts(){const a=(db.folders||{})[KEY];if(!Array.isArray(a))return[];
+ return a.map(s=>{try{return JSON.parse(s)}catch(e){return null}}).filter(Boolean)}
+function put(list){db.folders[KEY]=list.map(p=>JSON.stringify(p));save()}
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function btn(text,fn,cls){const b=el('button',text,'nw-btn'+(cls?' '+cls:''));b.type='button';b.onclick=fn;return b}
+function anchor(url,label){const a=el('a',label||url);a.href=url;a.target='_blank';a.rel='noopener';return a}
+function web(u){try{const x=new URL(u);return/^https?:$/.test(x.protocol)?x.href:''}catch(e){return''}}
+function frame(src,cls){const f=el('iframe','',cls);f.src=src;f.loading='lazy';f.allowFullscreen=true;f.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-presentation');return f}
+function media(type,src){if(type==='image'){const i=el('img');i.src=src;i.alt='';i.loading='lazy';return i}
+ const v=el('video');v.src=src;v.controls=true;v.style.width='100%';return v}
+function linkify(p,text){String(text||'').split(/(https?:\/\/[^\s<>"]+)/).forEach((s,i)=>p.append(i%2&&web(s)?anchor(web(s),s):s))}
+function embed(line){
+ const doc=new DOMParser().parseFromString(line,'text/html');
+ const f=doc.querySelector('iframe'),a=doc.querySelector('a[href]');
+ if(f){const s=web(f.getAttribute('src'));return s.startsWith('https:')?frame(s):el('div','Embed code-இல் https இணைப்பு தேவை.')}
+ const url=web(a?a.getAttribute('href'):line.trim());
+ if(!url)return el('div',line);
+ const box=el('div');let m;
+ if(m=url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})/))box.append(frame('https://www.youtube.com/embed/'+m[1]));
+ else if(m=url.match(/drive\.google\.com\/file\/d\/([\w-]+)/))box.append(frame('https://drive.google.com/file/d/'+m[1]+'/preview','doc'));
+ else if(/\.(jpe?g|png|gif|webp)(\?|$)/i.test(url))box.append(media('image',url));
+ else if(/\.(mp4|webm)(\?|$)/i.test(url))box.append(media('video',url));
+ box.append(anchor(url,a?a.textContent:url));
+ return box}
+function attachment(f){
+ const id=encodeURIComponent(f.d),box=el('div'),view='https://drive.google.com/file/d/'+id+'/view';
+ if(f.ty==='image'){const i=media('image','https://drive.google.com/thumbnail?id='+id+'&sz=w1600');box.append(i)}
+ else box.append(frame('https://drive.google.com/file/d/'+id+'/preview',f.ty==='pdf'?'doc':''));
+ const row=el('div','','nw-row'),a=anchor(view,'திற: '+f.n),d=anchor('https://drive.google.com/uc?export=download&id='+id,'பதிவிறக்கு');
+ a.className=d.className='nw-btn';row.append(a,d);box.append(row);return box}
+function share(p){
+ const box=el('div','','nw-row nw-share');
+ const url=(location.protocol.startsWith('http')?location.origin+location.pathname:SITE)+'?news='+p.id;
+ const short=p.title+'\n'+String(p.text||'').slice(0,200),all=short+(url?'\n'+url:''),q=encodeURIComponent,info=el('span');
+ const copy=()=>navigator.clipboard.writeText(all).then(()=>info.textContent='நகலெடுக்கப்பட்டது. Instagram-இல் ஒட்டுங்கள்.',()=>info.textContent='நகலெடுக்க முடியவில்லை.');
+ box.append('பகிர்:',anchor('https://wa.me/?text='+q(all),'WhatsApp'),
+  url?anchor('https://www.facebook.com/sharer/sharer.php?u='+q(url),'Facebook'):'',
+  btn('🔗 இணைப்பை நகலெடு',()=>navigator.clipboard.writeText(url).then(()=>info.textContent='இந்தச் செய்தியின் இணைப்பு நகலெடுக்கப்பட்டது.',()=>prompt('இணைப்பை நகலெடுங்கள்:',url))),
+  btn('Instagram',()=>{copy();window.open('https://www.instagram.com/','_blank')}),
+  anchor('https://twitter.com/intent/tweet?text='+q(p.title)+(url?'&url='+q(url):''),'X'),
+  anchor('https://t.me/share/url?url='+q(url||'https://t.me')+'&text='+q(short),'Telegram'),info);
+ box.querySelectorAll('a').forEach(a=>a.className='nw-btn');
+ return box}
+const one=()=>+new URLSearchParams(location.search).get('news')||0;
+function drawList(list){
+ list.textContent='';
+ const id=one(),q=query.toLowerCase();
+ if(id)list.append(btn('அனைத்துச் செய்திகளையும் காட்டு',()=>{history.replaceState(null,'',location.pathname);mount()}));
+ const shown=posts().filter(p=>id?p.id===id:(!cat||p.cat===cat)&&(p.title+' '+p.text).toLowerCase().includes(q))
+  .sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+ if(!shown.length)list.append(el('div','செய்திகள் எதுவும் இல்லை.','nw-card'));
+ (id||showAll?shown:shown.slice(0,FIRST)).forEach(p=>{
+  const a=el('article','','nw-card'),t=el('div','','nw-text');linkify(t,p.text);
+  a.append(el('h3',p.title),el('div',p.date.split('-').reverse().join('-')+', '+p.cat,'nw-meta'),t);
+  (p.files||[]).forEach(f=>a.append(attachment(f)));
+  String(p.links||'').split(/\n(?![^<]*>)/).filter(s=>s.trim()).forEach(s=>a.append(embed(s)));
+  a.append(share(p));
+  if(isAdmin()){const row=el('div','','nw-row');
+   row.append(btn('திருத்து',()=>{if(busy)return;draft=Object.assign(blank(),p,{files:(p.files||[]).slice()});note='';mount();document.querySelector('#news form').scrollIntoView()}),
+    btn('நீக்கு',e=>{const b=e.currentTarget;
+     if(!b.dataset.sure){b.dataset.sure=1;b.textContent='உறுதியாக நீக்க மீண்டும் அழுத்து';return}
+     put(posts().filter(x=>x.id!==p.id));drop(p.files||[]);if(draft.id===p.id)draft=blank();mount()}));
+   a.append(row)}
+  list.append(a)});
+ if(!id&&!showAll&&shown.length>FIRST){const more=btn('Read more – மேலும் செய்திகள் ('+(shown.length-FIRST)+')',()=>{showAll=true;drawList(list)},'nw-main');more.style.cssText='display:block;margin:12px auto';list.append(more)}
+ if(id&&shown.length&&!scrolled){scrolled=true;setTimeout(()=>{const s=document.getElementById('news');if(s)s.scrollIntoView()},600)}}
+/* நீக்கப்பட்ட செய்தியின் கோப்புகளை Drive-இலிருந்தும் நீக்கு */
+function drop(files){files.forEach(f=>{if(f.d&&REMOTE)api('del',{name:me.name,role:me.role,pw:me.pw,id:f.d}).catch(()=>{})})}
+function form(){
+ const f=el('form','','nw-card');f.onsubmit=e=>e.preventDefault();
+ f.append(el('b',draft.id?'செய்தியைத் திருத்து':'புதிய செய்தி (Admin மட்டும்)'));
+ const field=(tag,k,ph,extra)=>{const i=el(tag);Object.assign(i,extra||{});i.placeholder=ph||'';i.setAttribute('aria-label',ph||k);i.value=draft[k];i.oninput=()=>draft[k]=i.value;return i};
+ const sel=el('select');(cats().includes(draft.cat)?cats():cats().concat(draft.cat)).forEach(c=>sel.append(el('option',c)));sel.value=draft.cat;sel.onchange=()=>draft.cat=sel.value;sel.setAttribute('aria-label','பிரிவு');
+ const pick=el('input');pick.type='file';pick.multiple=true;pick.accept='image/*,video/*,application/pdf';pick.disabled=busy;
+ pick.onchange=()=>upload([...pick.files]);
+ const lab=el('label','படம், வீடியோ, PDF (ஒவ்வொன்றும் 25 MB வரை): ');lab.append(pick);
+ const chips=el('div','','nw-row');
+ draft.files.forEach(x=>chips.append(btn('நீக்கு: '+x.n,()=>{if(busy)return;draft.files=draft.files.filter(y=>y!==x);mount()})));
+ const acts=el('div','','nw-row');
+ const ok=btn(draft.id?'மாற்றங்களைச் சேமி':'செய்தியைப் பதிவிடு',publish,'nw-main');ok.disabled=busy;
+ const no=btn('படிவத்தை அழி',()=>{if(busy)return;draft=blank();note='';mount()});
+ acts.append(ok,no);
+ const st=el('div',note,'nw-status');st.setAttribute('role','status');
+ f.append(field('input','title','தலைப்பு'),sel,field('input','date','',{type:'date'}),
+  field('textarea','text','செய்தி விவரம் (இடையில் http / https இணைப்புகளையும் எழுதலாம்)',{rows:6}),
+  field('textarea','links','இணைப்புகள்: ஒரு வரிக்கு ஒன்று. URL, YouTube / Drive இணைப்பு, <a href> HTML அல்லது <iframe> Embed code',{rows:3}),
+  lab,chips,acts,st);
+ return f}
+function say(t){note=t;const s=document.querySelector('#news .nw-status');if(s)s.textContent=t}
+async function upload(files){
+ const target=draft;busy=true;mount();
+ const bad=[];
+ for(const file of files){
+  if(file.size>25*1048576){bad.push(file.name+' 25 MB-ஐ விடப் பெரியது. Drive அல்லது YouTube இணைப்பைச் சேருங்கள்.');continue}
+  say('பதிவேற்றப்படுகிறது: '+file.name+' …');
+  try{const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(file)});
+   const r=await api('upload',{name:me.name,role:me.role,pw:me.pw,fn:file.name,mime:file.type||'application/octet-stream',b64},180000);
+   if(!r.ok)throw new Error(r.err);
+   target.files.push({n:file.name,ty:file.type==='application/pdf'?'pdf':file.type.split('/')[0],d:r.id})}
+  catch(e){bad.push(file.name+': பதிவேற்ற முடியவில்லை ('+(e.message||'இணைய இணைப்பு')+')')}
+ }
+ busy=false;note=bad.join(' ')||'கோப்புகள் சேர்க்கப்பட்டன. இப்போது பதிவிடுங்கள்.';mount()}
+async function publish(){
+ if(!isAdmin()||busy)return;
+ const t=draft.title.trim();if(!t)return say('தலைப்பை எழுதுங்கள்.');
+ busy=true;say('சேமிக்கப்படுகிறது…');
+ try{if(REMOTE&&!dirty)await pull()}catch(e){}
+ const old=posts().find(p=>p.id===draft.id);
+ const post={id:draft.id||Date.now(),title:t,cat:draft.cat,date:draft.date||today(),text:draft.text.trim(),links:draft.links.trim(),files:draft.files};
+ put(posts().filter(p=>p.id!==post.id).concat(post));
+ if(old)drop((old.files||[]).filter(f=>!post.files.some(x=>x.d===f.d)));
+ busy=false;draft=blank();note='பதிவிடப்பட்டது. சில விநாடிகளில் அனைவருக்கும் தெரியும்.';mount()}
+function mount(){
+ const s=document.getElementById('news');if(!s)return;
+ s.textContent='';
+ const list=el('div'),search=el('input'),bar=el('div','','nw-row');
+ search.type='search';search.placeholder='செய்திகளைத் தேடுங்கள்';search.value=query;
+ search.oninput=()=>{query=search.value;showAll=false;drawList(list)};
+ ['',...cats()].forEach(c=>{bar.append(btn(c||'அனைத்தும்',()=>{cat=c;showAll=false;history.replaceState(null,'',location.pathname);mount()},c===cat?'on':''));
+  if(isAdmin()&&c&&!CATS.includes(c)){const x=btn('✕',()=>delCat(c));x.title=c+' பிரிவை நீக்கு';x.setAttribute('aria-label',x.title);bar.append(x)}});
+ if(isAdmin())bar.append(btn('+ பிரிவு சேர்',addCat));
+ if(isAdmin())s.append(form());
+ s.append(search,bar,list);
+ drawList(list)}
+window.newsMount=mount;
+mount();
+})();
 </script>
 </body>
 </html>
