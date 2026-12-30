@@ -6006,7 +6006,7 @@ const CATS=["கல்வி","பள்ளி","அலுவலகம்","ஆ�
 let cat='', query='', draft, note='', busy=false, showAll=false, scrolled=false;
 const FIRST=3, SITE='https://kattralsiragugal.co.in/';
 function today(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
-function blank(){return{id:null,title:'',cat:cats()[0],date:today(),text:'',links:'',files:[]}}
+function blank(){return{id:null,title:'',cat:cat||cats()[0],date:today(),text:'',links:'',files:[]}}
 /* பிரிவுப் பட்டியல்: 'f|பெயர்' = அடிப்படைப் பிரிவு, 'a|பெயர்' = Admin சேர்த்தது (சேர்த்ததை மட்டுமே நீக்கலாம்) */
 const LISTKEY='__newscatlist';
 function catRows(){const F=db.folders||{},a=F[LISTKEY];
@@ -6019,7 +6019,7 @@ function askName(msg,def,self){const n=(prompt(msg,def)||'').replace(/\s+/g,' ')
  if(n==='அனைத்தும்'||cats().some(c=>c!==self&&c.toLowerCase()===n.toLowerCase())){alert('இந்தப் பிரிவு ஏற்கனவே உள்ளது.');return''}
  return n}
 function addCat(){if(!isAdmin())return;const n=askName('புதிய பிரிவின் பெயர்:','','');if(!n)return;
- putCats(catRows().concat({fixed:false,n}));mount()}
+ putCats(catRows().concat({fixed:false,n}));cat=n;if(!draft.id)draft.cat=n;mount()}
 async function editCat(c){if(!isAdmin()||busy)return;const n=askName('பிரிவின் பெயரைத் திருத்துங்கள்:',c,c);if(!n)return;
  busy=true;try{if(REMOTE&&!dirty)await pull()}catch(e){}busy=false;
  putCats(catRows().map(r=>r.n===c?{fixed:r.fixed,n}:r));
@@ -6080,14 +6080,12 @@ function share(p){
  const url=(location.protocol.startsWith('http')?location.origin+location.pathname:SITE)+'?news='+p.id;
  const short=p.title+'\n'+String(p.text||'').slice(0,200),all=short+(url?'\n'+url:''),q=encodeURIComponent,info=el('span');
  const copy=()=>navigator.clipboard.writeText(all).then(()=>info.textContent='நகலெடுக்கப்பட்டது. Instagram-இல் ஒட்டுங்கள்.',()=>info.textContent='நகலெடுக்க முடியவில்லை.');
- box.append('பகிர்:',anchor('https://wa.me/?text='+q(all),'WhatsApp'),
-  url?anchor('https://www.facebook.com/sharer/sharer.php?u='+q(url),'Facebook'):'',
-  btn('🔗 இணைப்பை நகலெடு',()=>navigator.clipboard.writeText(url).then(()=>info.textContent='இந்தச் செய்தியின் இணைப்பு நகலெடுக்கப்பட்டது.',()=>prompt('இணைப்பை நகலெடுங்கள்:',url))),
-  btn('Instagram',()=>{copy();window.open('https://www.instagram.com/','_blank')}),
-  anchor('https://twitter.com/intent/tweet?text='+q(p.title)+(url?'&url='+q(url):''),'X'),
-  anchor('https://t.me/share/url?url='+q(url||'https://t.me')+'&text='+q(short),'Telegram'),info);
-  box.querySelectorAll('a').forEach(a=>a.className='nw-btn');
-  const v=el('span','','nw-views');v.dataset.id=p.id;v.style.cssText='font-weight:700;background:#eef3ff;border-radius:8px;padding:7px 12px';
+  const ic=el('span');ic.style.cssText='display:inline-flex;flex-wrap:wrap;gap:8px';ic.innerHTML=MSH;
+  ic.querySelectorAll('button').forEach(x=>{const m=/'(\w+)'/.exec(x.getAttribute('onclick')||'');if(!m)return;x.removeAttribute('onclick');x.type='button';x.onclick=()=>shareVia(m[1],url,p.title+' - கற்றல் சிறகுகள்')});
+  const cp=btn('🔗',()=>navigator.clipboard.writeText(url).then(()=>info.textContent='இந்தச் செய்தியின் இணைப்பு நகலெடுக்கப்பட்டது.',()=>prompt('இணைப்பை நகலெடுங்கள்:',url)));
+  cp.title='இணைப்பை நகலெடு';cp.setAttribute('aria-label',cp.title);
+  box.append('பகிர்:',ic,cp,info);
+   const v=el('span','','nw-views');v.dataset.id=p.id;v.style.cssText='font-weight:700;background:#eef3ff;border-radius:8px;padding:7px 12px';
   box.insertBefore(v,info);
   return box}
 const one=()=>+new URLSearchParams(location.search).get('news')||0;
@@ -6180,7 +6178,7 @@ async function publish(){
  const post={id:draft.id||Date.now(),title:t,cat:draft.cat,date:draft.date||today(),text:draft.text.trim(),links:draft.links.trim(),files:draft.files};
  put(posts().filter(p=>p.id!==post.id).concat(post));
  if(old)drop((old.files||[]).filter(f=>!post.files.some(x=>x.d===f.d)));
- busy=false;draft=blank();note='பதிவிடப்பட்டது. சில விநாடிகளில் அனைவருக்கும் தெரியும்.';mount()}
+ busy=false;if(cat)cat=post.cat;query='';draft=blank();note='பதிவிடப்பட்டது. சில விநாடிகளில் அனைவருக்கும் தெரியும்.';mount()}
 function mount(){
  const s=document.getElementById('news');if(!s)return;
  s.textContent='';
@@ -6188,7 +6186,7 @@ function mount(){
  search.type='search';search.placeholder='செய்திகளைத் தேடுங்கள்';search.value=query;
  search.oninput=()=>{query=search.value;showAll=false;drawList(list)};
  [{n:'',fixed:true},...catRows()].forEach(r=>{const c=r.n,grp=el('span');grp.style.cssText='display:inline-flex;gap:2px;align-items:center';
-  grp.append(btn(c||'அனைத்தும்',()=>{cat=c;showAll=false;history.replaceState(null,'',location.pathname);mount()},c===cat?'on':''));
+  grp.append(btn(c||'அனைத்தும்',()=>{cat=c;if(c&&!draft.id)draft.cat=c;showAll=false;history.replaceState(null,'',location.pathname);mount()},c===cat?'on':''));
   if(isAdmin()&&c){const tool=(t,label,fn)=>{const x=btn(t,fn);x.title=label;x.setAttribute('aria-label',label);x.style.padding='6px 9px';grp.append(x)};
    tool('✎',c+' பெயரைத் திருத்து',()=>editCat(c));
    if(!r.fixed)tool('✕',c+' பிரிவை நீக்கு',()=>delCat(c))}
@@ -6218,7 +6216,19 @@ mount();
 .ksP .ksLive{max-height:360px;overflow:auto}
 @media(min-width:600px){.ks3{grid-template-columns:repeat(2,minmax(0,1fr))}.ks3>#news{grid-column:1/-1;order:-1}}
 @media(min-width:1000px){.ks3{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}.ks3>#news{grid-column:auto;order:0}}
-@media print{.ksS{display:none!important}}
+.ks3 .ksT,.ks3 .ksBg{display:none}
+@media(max-width:767px){
+.ks3{grid-template-columns:minmax(0,1fr)!important}.ks3>#news{grid-column:1!important;order:0!important}
+.ks3>.ksS{position:fixed;top:0;bottom:0;width:min(86vw,340px);z-index:10001;overflow-y:auto;overscroll-behavior:contain;background:#eef1f8;padding:56px 10px 20px;box-sizing:border-box;visibility:hidden;transition:transform .25s,visibility .25s}
+.ks3>.ksS.l{left:0;transform:translateX(-100%)}.ks3>.ksS.r{right:0;transform:translateX(100%)}
+.ks3>.ksS.open{transform:none;visibility:visible;box-shadow:0 0 24px rgba(0,0,0,.4)}
+html body .ks3>button.ksT{display:block;position:fixed!important;top:50%;z-index:10002;width:28px;height:64px;min-height:64px;margin:0;padding:0;border:2px solid #fff;background:#1f2f56;color:#fff;font-size:24px;line-height:1}
+html body .ks3>button.ksT.l{left:0;border-radius:0 12px 12px 0}html body .ks3>button.ksT.r{right:0;background:#8a1f3d;border-radius:12px 0 0 12px}
+html body .ks3>button.ksT.l.open{left:min(86vw,340px)}html body .ks3>button.ksT.r.open{right:min(86vw,340px)}
+.ks3>.ksBg.open{display:block;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45)}
+}
+@media(prefers-reduced-motion:reduce){.ks3>.ksS{transition:none}}
+@media print{.ksS,.ksT,.ksBg{display:none!important}}
 </style>
 <script id="ksSide">
 (function(){
@@ -6318,6 +6328,13 @@ function wrap(){
  L.appendChild(scores());
  R.appendChild(load('விளையாட்டு','🏆 முக்கிய விளையாட்டுச் செய்திகள்'));
  n.parentNode.insertBefore(box,n);box.appendChild(L);box.appendChild(n);box.appendChild(R);
+ var bg=el('div','','ksBg'),tabs=[];
+ function show(side){tabs.forEach(function(t){var on=t.p===side;t.p.classList.toggle('open',on);t.b.classList.toggle('open',on);t.b.textContent=on?t.c:t.o;t.b.setAttribute('aria-expanded',String(on))});bg.classList.toggle('open',!!side)}
+ [[L,'l','›','‹','முக்கிய இணையதள முகவரிகள்'],[R,'r','‹','›','முக்கிய செய்திகள்']].forEach(function(x){
+  var b=el('button',x[2],'ksT '+x[1]);b.type='button';b.setAttribute('aria-label',x[4]);b.setAttribute('aria-expanded','false');
+  tabs.push({p:x[0],b:b,o:x[2],c:x[3]});b.onclick=function(){show(x[0].classList.contains('open')?null:x[0])};box.appendChild(b)});
+ bg.onclick=function(){show(null)};box.appendChild(bg);
+ box.addEventListener('keydown',function(e){if(e.key==='Escape')show(null)});
 }
 var app=document.getElementById('app');
 if(app)new MutationObserver(wrap).observe(app,{childList:true,subtree:true});
