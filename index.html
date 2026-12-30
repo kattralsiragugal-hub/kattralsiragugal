@@ -1241,9 +1241,9 @@ function radioView(){
  <div class="rad-p${RAD.on?' on':''}" id="radP"><div class="rad-n" id="radClk"></div><div class="rad-t" id="radT"></div><button type="button" id="radPlay" class="rad-b" aria-label="Play / Pause" onclick="radToggle()">${RAD.on?'⏸':'▶'}</button>
  <div class="rad-r">🔊 <input type="range" min="0" max="1" step="0.05" value="${RAD.vol}" oninput="radVol(this.value)"> ⏲️ <select onchange="radSleep(this.value)"><option value="0">தூக்க நேரம்: இல்லை</option><option value="15">15 நிமிடம்</option><option value="30">30 நிமிடம்</option><option value="60">60 நிமிடம்</option></select></div><div class="rad-r"><button type="button" class="btn sm" id="radK" onclick="radKiosk()">${radKTxt()}</button></div><div class="rad-m" id="radM"></div></div>
  ${adm?'<p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" onclick="radAdd()">+ நிகழ்ச்சி சேர்</button><button type="button" class="btn sm" onclick="radSetKey()">🔑 Drive API key</button><button type="button" class="btn sm" onclick="radSetMusic()">🎵 இடைவெளி இசை Folder</button></p><p class="msg" style="text-align:left">'+(radKey()?'✅ API key அமைக்கப்பட்டுள்ளது':'⚠️ API key இன்னும் அமைக்கப்படவில்லை')+' | '+(radFolderId(((db.folders||{})['__radmusic']||[])[0])?'✅ இசை Folder அமைக்கப்பட்டுள்ளது':'இசை Folder இல்லை')+'</p>':''}
- <h3>📅 இன்றைய நிகழ்ச்சி நிரல்</h3>${adm?'<p class="msg" style="text-align:left">நிர்வாகி: எல்லா நிகழ்ச்சிகளும் தெரியும்; மங்கலாக இருப்பவை இன்று பொருந்தாதவை.</p>':''}<div id="radL"></div><div id="radD"></div>
+ <div id="radAd" style="margin:14px 0;text-align:center;min-width:0"></div><h3>📅 இன்றைய நிகழ்ச்சி நிரல்</h3>${adm?'<p class="msg" style="text-align:left">நிர்வாகி: எல்லா நிகழ்ச்சிகளும் தெரியும்; மங்கலாக இருப்பவை இன்று பொருந்தாதவை.</p>':''}<div id="radL"></div><div id="radD"></div>
  <p class="rad-f">Create: ©kattral siragugal - Ayan Saravanan</p>`);
- radPaint();radMsg(RAD.msg)}
+ radPaint();radMsg(RAD.msg);if(window.ksRadAd)ksRadAd()}
 function radMsg(t){RAD.msg=t||'';const e=document.getElementById('radM');if(e)e.textContent=RAD.msg}
 function radTick(){
  const c=radCur(),L=document.getElementById('radL'),clk=document.getElementById('radClk'),t=document.getElementById('radT');
@@ -6082,7 +6082,10 @@ async function vLoad(){
 function vWatch(){vPaint();vLoad();document.querySelectorAll('#news .nw-views').forEach(e=>{if(!one())return;vIO?vIO.observe(e):vHit(e.dataset.id)})}
 function share(p){
  const box=el('div','','nw-row nw-share');
- const url=(location.protocol.startsWith('http')?location.origin+location.pathname:SITE)+'?news='+p.id;
+ let url=(location.protocol.startsWith('http')?location.origin+location.pathname:SITE)+'?news='+p.id;
+  /* preview பக்கம் தயாராக இருந்தால் அதன் link-ஐப் பகிரும் */
+  if(location.protocol.startsWith('http')){const pg=new URL('n/'+p.id+'.html',location.origin+location.pathname).href;
+   fetch(pg,{method:'HEAD'}).then(r=>{if(r.ok)url=pg}).catch(()=>{})}
  const short=p.title+'\n'+String(p.text||'').slice(0,200),all=short+(url?'\n'+url:''),q=encodeURIComponent,info=el('span');
  const copy=()=>navigator.clipboard.writeText(all).then(()=>info.textContent='நகலெடுக்கப்பட்டது. Instagram-இல் ஒட்டுங்கள்.',()=>info.textContent='நகலெடுக்க முடியவில்லை.');
   const ic=el('span');ic.style.cssText='display:inline-flex;flex-wrap:wrap;gap:8px';ic.innerHTML=MSH;
@@ -6220,6 +6223,10 @@ function mount(){
  s.append(search,bar,list);
  drawList(list)}
 draft=blank();
+window.ksRadAd=function(){const h=document.getElementById('radAd');if(!h||h.firstChild)return;
+ const b=adBox();h.append(b);const i=b.querySelector('ins');
+ if(i){new MutationObserver(()=>{if(i.getAttribute('data-ad-status')==='unfilled')h.style.display='none'}).observe(i,{attributes:true});setTimeout(()=>adIO?adIO.observe(b):adPush(b),0)}};
+ksRadAd();
 window.newsMount=mount;
 mount();
 })();
