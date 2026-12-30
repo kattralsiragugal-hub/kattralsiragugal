@@ -6079,7 +6079,7 @@ async function vLoad(){
   if(Date.now()-vLast<15000)return;vLast=Date.now();
   const j=await vgCall('a=all');
   if(j&&j.counts){Object.assign(VG,j.counts);vLoaded=true;vPaint()}}
-function vWatch(){vPaint();vLoad();document.querySelectorAll('#news .nw-views').forEach(e=>vIO?vIO.observe(e):vHit(e.dataset.id))}
+function vWatch(){vPaint();vLoad();document.querySelectorAll('#news .nw-views').forEach(e=>{if(!one())return;vIO?vIO.observe(e):vHit(e.dataset.id)})}
 function share(p){
  const box=el('div','','nw-row nw-share');
  const url=(location.protocol.startsWith('http')?location.origin+location.pathname:SITE)+'?news='+p.id;
@@ -6120,14 +6120,16 @@ function drawList(list){
  const shown=posts().filter(p=>id?p.id===id:(!cat||p.cat===cat)&&(p.title+' '+p.text).toLowerCase().includes(q))
   .sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
  if(!shown.length)list.append(el('div','செய்திகள் எதுவும் இல்லை.','nw-card'));
- (id||showAll?shown:shown.slice(0,FIRST)).forEach(p=>{
+ (id||showAll?shown:shown.slice(0,FIRST)).forEach((p,n)=>{
   const a=el('article','','nw-card'),t=el('div','','nw-text');linkify(t,p.text);
   const h=el('h3'),tl=el('a',p.title);tl.href='?news='+p.id;tl.style.cssText='color:inherit;text-decoration:none';tl.onclick=e=>openPost(e,p.id);h.append(tl);a.append(h);
    if(!id){const m=btn('முழு செய்தியைக் காண்க',null,'nw-main');m.onclick=e=>openPost(e,p.id);a.append(m)}
    else a.append(el('div',p.date.split('-').reverse().join('-')+', '+p.cat,'nw-meta'),t);
-  if(id){(p.files||[]).forEach(f=>a.append(attachment(f)));
+  if(id){if((p.files||[]).length||String(p.links||'').trim()){const ad=adBox();a.append(ad);if(ad.querySelector('ins'))setTimeout(()=>adIO?adIO.observe(ad):adPush(ad),0)}
+   (p.files||[]).forEach(f=>a.append(attachment(f)));
   String(p.links||'').split(/\n(?![^<]*>)/).filter(s=>s.trim()).forEach(s=>a.append(embed(s)));
-  a.append(share(p))}
+  }
+   a.append(share(p));
   if(isAdmin()){const row=el('div','','nw-row');
    row.append(btn('திருத்து',()=>{if(busy)return;draft=Object.assign(blank(),p,{files:(p.files||[]).slice()});note='';mount();document.querySelector('#news form').scrollIntoView()}),
     btn('நீக்கு',e=>{const b=e.currentTarget;
@@ -6135,8 +6137,7 @@ function drawList(list){
      put(posts().filter(x=>x.id!==p.id));drop(p.files||[]);if(draft.id===p.id)draft=blank();mount()}));
    a.append(row)}
    list.append(a);
-  if(!q&&id){const ad=adBox();list.append(ad);if(ad.querySelector('ins'))setTimeout(()=>adIO?adIO.observe(ad):adPush(ad),0)}});
-  if(!id&&!q&&shown.length){const ad=adBox();list.append(ad);if(ad.querySelector('ins'))setTimeout(()=>adIO?adIO.observe(ad):adPush(ad),0)}
+  if(!q&&(id||n%3===2)){const ad=adBox();list.append(ad);if(ad.querySelector('ins'))setTimeout(()=>adIO?adIO.observe(ad):adPush(ad),0)}});
   pageMeta(id?shown[0]:null);
   setTimeout(vWatch,0);
  if(!id&&!showAll&&shown.length>FIRST){const more=btn('Read more – மேலும் செய்திகள் ('+(shown.length-FIRST)+')',()=>{showAll=true;drawList(list)},'nw-main');more.style.cssText='display:block;margin:12px auto';list.append(more)}
