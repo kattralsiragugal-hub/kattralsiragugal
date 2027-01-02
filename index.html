@@ -6215,7 +6215,7 @@ async function verifyNews(post){
  if(!draft.id&&!draft.title)draft=Object.assign({},post);
  note='⚠ சேமிப்பை உறுதிப்படுத்த முடியவில்லை: '+(window.ksSaveErr||why)+'. செய்தி படிவத்தில் உள்ளது; பக்கத்தை மூடும் முன் நகலெடுத்துக்கொள்ளுங்கள்.';mount()}
 /* ---- கல்வித் தளங்களின் புதிய செய்திகள்: தலைப்பு + சிறு குறிப்பு + மூல இணைப்பு (ஒருமுறை மட்டும்) ---- */
-const SRC=['https://www.padasalai.net','https://kalvianjal.blogspot.com','https://www.tamizhkadal.com'];
+const SRC=['https://www.padasalai.net','https://kalvianjal.blogspot.com','https://www.thamizhkadal.com'];
 const SEEN='__newsseen',LASTK='ks_newsimp';
 let impBusy=false,impNote='',impAt=0;
 try{impAt=+localStorage.getItem(LASTK)||0}catch(e){}
