@@ -42,6 +42,33 @@ jobs:
           })().catch(e => { console.error(e); process.exit(1); });
           JS
           node /tmp/make.js
+      - name: Government notifications to gov.json
+        continue-on-error: true
+        run: |
+          cat > /tmp/gov.js <<'JS'
+          const fs = require('fs');
+          const PAGES = ['https://dge.tn.gov.in/'];   // more official pages can be added here
+          const today = new Date().toISOString().slice(0, 10);
+          (async () => {
+            const first = !fs.existsSync('gov.json');
+            const old = first ? [] : JSON.parse(fs.readFileSync('gov.json', 'utf8'));
+            const found = [];
+            for (const page of PAGES) {
+              try {
+                const html = await (await fetch(page)).text();
+                for (const m of html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+\.pdf)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+                  const url = new URL(m[1], page).href;
+                  const title = m[2].replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+                  if (title.length > 12 && ![...old, ...found].some(x => x.url === url)) found.push({ title, url, date: today });
+                }
+              } catch (e) { console.log('Failed: ' + page + ' ' + e.message); }
+            }
+            if (first) found.forEach((x, i) => { if (i >= 5) x.date = '2000-01-01'; });
+            console.log('New documents: ' + found.length);
+            if (found.length) fs.writeFileSync('gov.json', JSON.stringify([...found, ...old].slice(0, 500), null, 1));
+          })();
+          JS
+          node /tmp/gov.js
       - name: Commit and publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,6 +76,7 @@ jobs:
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add -A n
+          if [ -f gov.json ]; then git add gov.json; fi
           git diff --cached --quiet && exit 0
           git commit -m "Update news pages"
           git push
