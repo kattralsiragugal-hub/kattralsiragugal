@@ -6260,11 +6260,14 @@ async function getUrl(url){
   if(!r.ok)throw new Error(r.err);
   return{url:r.url,type:r.type,bytes:Uint8Array.from(atob(r.b64),c=>c.charCodeAt(0))}}
 const asFile=g=>new File([g.bytes],decodeURIComponent(new URL(g.url).pathname.split('/').pop()||'file').slice(-80),{type:g.type});
+/* செய்தி இணைப்புப் பெட்டிக்கு அருகிலேயே தெரியும் */
+function tell(t){draft.linkMsg=t;const m=document.querySelector('#news .nw-linkmsg');if(m)m.textContent=t}
 async function fromLink(){
   const d=draft,url=String(d.link||'').trim();
   if(busy)return;
-  if(!allowed(url))return say('அரசுத் தளம் (.gov.in / .nic.in) அல்லது நம் தள இணைப்பை மட்டும் கொடுங்கள்.');
-  busy=true;mount();say('இணைப்பிலிருந்து எடுக்கப்படுகிறது…');
+  if(!url)return tell('முதலில் மேலே உள்ள பெட்டியில் இணைப்பை ஒட்டுங்கள்.');
+  if(!allowed(url))return tell('அரசுத் தளம் (.gov.in / .nic.in) அல்லது நம் தள இணைப்பை மட்டும் கொடுங்கள்.');
+  busy=true;mount();tell('இணைப்பிலிருந்து எடுக்கப்படுகிறது…');
   let files=[],msg='';
   try{
     const g=await getUrl(url);
@@ -6285,13 +6288,15 @@ async function fromLink(){
     if(!d.links.trim())d.links=url;
     msg='எடுக்கப்பட்டது: '+files.length+' கோப்பு. சரிபார்த்துப் பதிவிடுங்கள்.'+msg;
   }catch(e){msg='எடுக்க முடியவில்லை: '+(e.message||'இணைய இணைப்பு')}
-  busy=false;note=msg;mount();
+  if(/Unknown action/.test(msg))msg='சர்வரில் fetchurl வரி இன்னும் செயல்படவில்லை. Code.gs-இல் சேர்த்து New version ஆக deploy செய்யுங்கள்.';
+  busy=false;d.linkMsg=msg;mount();
   if(files.length)fillFromPdf(files,d)}
 function linkBox(){
   const box=el('div'),i=el('input');i.type='url';i.placeholder='அரசுத் தள இணைப்பை ஒட்டுங்கள்';i.value=draft.link||'';i.oninput=()=>draft.link=i.value;
   const go=btn('🔗 வாசகம், கோப்புகளை எடு',fromLink);go.type='button';go.disabled=busy;
-  const cp=btn('📋 வாசகத்தை நகலெடு',()=>navigator.clipboard.writeText(draft.text).then(()=>say('நகலெடுக்கப்பட்டது.')));cp.type='button';
-  box.append(i,go,cp);
+  const cp=btn('📋 வாசகத்தை நகலெடு',()=>{if(!draft.text.trim())return tell('நகலெடுக்க வாசகம் இல்லை. விவரப் பெட்டி காலியாக உள்ளது.');
+    navigator.clipboard.writeText(draft.text).then(()=>tell('நகலெடுக்கப்பட்டது.'),()=>tell('நகலெடுக்க முடியவில்லை.'))});cp.type='button';
+  const m=el('p',draft.linkMsg||'','nw-linkmsg');m.setAttribute('role','status');box.append(i,go,cp,m);
   (draft.pending||[]).forEach(f=>{const r=el('p',f.name+' '),a=el('a','⬇ Download');a.href=URL.createObjectURL(f);a.download=f.name;
     const x=btn('நீக்கு',()=>{if(busy)return;draft.pending=draft.pending.filter(y=>y!==f);mount()});x.type='button';r.append(a,x);box.append(r)});
   return box}
