@@ -6250,21 +6250,52 @@ const urlKey=u=>String(u).replace(/^https?:\/\/(www\.)?/,'').split(/[?#]/)[0];
 const DK='__newsdraft';
 /* Admin தேர்ந்தெடுத்த PDF-இன் வாசகத்தால் காலியான விவரப் பகுதியை நிரப்பும் */
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const loadJs=src=>new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>{sc.remove();no()};document.head.append(sc)});
+/* துணைக்குறி தனியாகப் பிரிந்திருந்தால் அந்த வாசகத்தை நம்பாமல் OCR செய்யும் */
+const broken=t=>(t.match(/(^|\s)[\u0BBE-\u0BCD\u0BD7]/g)||[]).length>2;
+/* OCR-க்கு முன் படத்தைப் பெரிதாக்கி, சாம்பல் நிறமாக்கி, மாறுபாட்டைக் கூட்டும் */
+async function sharpen(src){
+  const im=src.getContext?src:await createImageBitmap(src),k=Math.min(3,Math.max(1,2400/im.width));
+  const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+  g.imageSmoothingQuality='high';g.filter='grayscale(1) contrast(1.35)';g.drawImage(im,0,0,c.width,c.height);
+  return c}
+const readable=t=>!broken(t)&&t.length>50&&((t.match(/[\u0B80-\u0BFF]/g)||[]).length>t.length*.4||/\b(the|examination|school)\b/i.test(t));
+/* scan / பழைய font PDF, படம் ஆகியவற்றுக்கு OCR (தமிழ் + ஆங்கிலம்) */
+async function ocr(pages){
+  if(!window.Tesseract)await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  const w=await Tesseract.createWorker(['tam','eng']);
+  try{let t='';await w.setParameters({preserve_interword_spaces:'1',user_defined_dpi:'300'});
+    for(const pg of pages)t+=(await w.recognize(await sharpen(pg))).data.text+'\n';
+    return t.normalize('NFC').replace(/[|¦~_^`]+/g,'').replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim()}
+  finally{await w.terminate()}
+}
 async function fillFromPdf(files,d){
-  const f=files.find(x=>x.type==='application/pdf');
-  if(!f||d!==draft||d.text.trim())return;
+  const f=files.find(x=>x.type==='application/pdf'||x.type.startsWith('image/'));
+  if(!f||f.size>25*1048576||d!==draft||d.text.trim())return;
   try{
-    if(!window.pdfjsLib)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=PDFJS+'pdf.min.js';sc.onload=ok;sc.onerror=no;document.head.append(sc)});
-    pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
-    const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
-    let t='';
-    for(let n=1;n<=Math.min(2,doc.numPages);n++)t+=(await(await doc.getPage(n)).getTextContent()).items.map(i=>i.str+(i.hasEOL?'\n':'')).join('')+'\n';
-    t=t.trim();
-    const ok=t.length>50&&((t.match(/[\u0B80-\u0BFF]/g)||[]).length>t.length*.4||/\b(the|examination|school)\b/i.test(t));
+    say('கோப்பிலிருந்து வாசகம் படிக்கப்படுகிறது… சிறிது நேரம் ஆகலாம்.');
+    let t='',pages=[f];
+    if(f.type==='application/pdf'){
+      if(!window.pdfjsLib)await loadJs(PDFJS+'pdf.min.js');
+      pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
+      const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
+      const nums=[1,2].filter(n=>n<=doc.numPages);
+      for(const n of nums)t+=(await(await doc.getPage(n)).getTextContent()).items.map(i=>i.str+(i.hasEOL?'\n':'')).join('')+'\n';
+      t=t.trim();
+      if(!readable(t)){pages=[];
+        for(const n of nums){const pg=await doc.getPage(n),v=pg.getViewport({scale:3}),c=document.createElement('canvas');
+          c.width=v.width;c.height=v.height;await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;pages.push(c)}}
+    }
+    if(!readable(t)){
+      const up=d.files.find(x=>x.n===f.name);let g='';
+      if(REMOTE&&up)try{const r=await api('ocr',{name:me.name,role:me.role,pw:me.pw,id:up.d},120000);if(r.ok)g=String(r.text||'').replace(/_{3,}/g,'').trim()}catch(e){}
+      t=g.length>20?g:await ocr(pages);/* Drive OCR கிடைக்காவிட்டால் உலாவியிலேயே */
+    }
     if(d!==draft||d.text.trim())return;
-    if(!ok)return alert('இந்த PDF-இலிருந்து வாசகத்தைப் படிக்க முடியவில்லை. விவரத்தை நீங்களே எழுதுங்கள்.');
-    d.text=t.slice(0,1500);mount();
-  }catch(e){alert('PDF வாசகத்தைப் படிக்க முடியவில்லை. விவரத்தை நீங்களே எழுதுங்கள்.')}
+    if(t.length<20)return say('வாசகத்தைப் படிக்க முடியவில்லை. விவரத்தை நீங்களே எழுதுங்கள்.');
+    d.text=t.slice(0,1500);note='வாசகம் நிரப்பப்பட்டது. பிழைகளைச் சரிபார்த்துத் திருத்துங்கள்.';mount();
+  }catch(e){say('வாசகத்தைப் படிக்க முடியவில்லை. விவரத்தை நீங்களே எழுதுங்கள்.')}
 }
 const EDU=/கல்வி|பள்ளி|ஆசிரிய|மாணவ|மாணவி|தேர்வ|கல்லூரி|பல்கலை|வகுப்பு|பாடத்|வினாத்தாள்|கலந்தாய்வு|school|teacher|student|exam|educat|college|universit|syllabus|scholarship|\b(SSLC|HSE|TET|TRB|TNPSC|NEET|NMMS|EMIS|DSE|DEE|SCERT|CEO|DEO|BEO)\b/i;
 /* முன்பே பதிவானதா? தலைப்பு, வாசகம், இணைப்பு, கோப்பு ஆகியவற்றை ஒப்பிடும் */
