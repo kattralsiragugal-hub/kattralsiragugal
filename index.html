@@ -6085,7 +6085,8 @@ function share(p){
  let url=(location.protocol.startsWith('http')?location.origin+location.pathname:SITE)+'?news='+p.id;
   /* preview பக்கம் தயாராக இருந்தால் அதன் link-ஐப் பகிரும் */
   if(location.protocol.startsWith('http')){const pg=new URL('n/'+p.id+'.html',location.origin+location.pathname).href;
-   fetch(pg,{method:'HEAD'}).then(r=>{if(r.ok)url=pg}).catch(()=>{})}
+   fetch(pg,{method:'HEAD'}).then(async r=>{if(r.ok){url=pg;return}
+     const f=await fetch(new URL('404.html',location.origin+location.pathname));if((await f.text()).includes('ks-n-redirect'))url=pg}).catch(()=>{})}
  const short=p.title+'\n'+String(p.text||'').slice(0,200),all=short+(url?'\n'+url:''),q=encodeURIComponent,info=el('span');
  const copy=()=>navigator.clipboard.writeText(all).then(()=>info.textContent='நகலெடுக்கப்பட்டது. Instagram-இல் ஒட்டுங்கள்.',()=>info.textContent='நகலெடுக்க முடியவில்லை.');
   const ic=el('span');ic.style.cssText='display:inline-flex;flex-wrap:wrap;gap:8px';ic.innerHTML=MSH;
@@ -6206,9 +6207,67 @@ async function verifyNews(post){
  }
  if(!draft.id&&!draft.title)draft=Object.assign({},post);
  note='⚠ சேமிப்பை உறுதிப்படுத்த முடியவில்லை: '+(window.ksSaveErr||why)+'. செய்தி படிவத்தில் உள்ளது; பக்கத்தை மூடும் முன் நகலெடுத்துக்கொள்ளுங்கள்.';mount()}
+/* ---- கல்வித் தளங்களின் புதிய செய்திகள்: தலைப்பு + சிறு குறிப்பு + மூல இணைப்பு (ஒருமுறை மட்டும்) ---- */
+const SRC=['https://www.padasalai.net','https://kalvianjal.blogspot.com','https://www.tamizhkadal.com'];
+const SEEN='__newsseen',LASTK='ks_newsimp';
+let impBusy=false,impNote='',impAt=0;
+try{impAt=+localStorage.getItem(LASTK)||0}catch(e){}
+/* வெளித்தள script தனிமைப்படுத்தப்பட்ட iframe-இல் மட்டுமே இயங்கும் (Admin தரவை அணுக முடியாது) */
+function bloggerFeed(site){return new Promise((res,rej)=>{
+  const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.hidden=true;
+  const end=(fn,v)=>{clearTimeout(t);removeEventListener('message',on);f.remove();fn(v)};
+  const on=e=>{if(e.source!==f.contentWindow)return;e.data&&e.data.feed?end(res,e.data.feed.entry||[]):end(rej,new Error('feed இல்லை'))};
+  const t=setTimeout(()=>end(rej,new Error('பதில் இல்லை')),20000);addEventListener('message',on);
+  f.srcdoc='<script>function cb(d){parent.postMessage(d,"*")}<\/script><script src="'+site+'/feeds/posts/default?alt=json-in-script&max-results=15&callback=cb" onerror="parent.postMessage(0,\'*\')"><\/script>';
+  document.body.append(f)})}
+async function siteItems(site){
+  try{return (await bloggerFeed(site)).map(e=>({title:e.title.$t,date:e.published.$t,html:(e.content||e.summary||{}).$t||'',
+    url:((e.link||[]).find(l=>l.rel==='alternate')||{}).href}))}
+  catch(err){/* WordPress தளமாக இருந்தால் */
+    const r=await fetch(site+'/wp-json/wp/v2/posts?per_page=15');if(!r.ok)throw err;
+    return (await r.json()).map(p=>({title:p.title.rendered,date:p.date,html:p.excerpt.rendered,url:p.link}))}}
+/* பிற மூலங்கள்: Google News வழியாகச் செய்தி வெளியிட்ட அசல் ஊடகங்கள் */
+const GQ='பள்ளிக் கல்வித்துறை OR ஆசிரியர்கள் OR பொதுத்தேர்வு';
+async function gnews(q){
+  const rss='https://news.google.com/rss/search?hl=ta&gl=IN&ceid=IN:ta&q='+encodeURIComponent(q+' when:3d');
+  const j=await(await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss))).json();
+  if(j.status!=='ok')throw new Error('feed');
+  return j.items.map(x=>{const m=String(x.title).match(/^(.*) - ([^-]+)$/);
+    return{title:m?m[1]:x.title,src:m?m[2]:'Google News',date:x.pubDate,html:'',url:x.link}})}
+const plain=h=>{const d=new DOMParser().parseFromString(String(h),'text/html');d.querySelectorAll('script,style').forEach(x=>x.remove());return d.body.textContent.replace(/\s+/g,' ').trim()};
+const words=t=>new Set(t.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean));
+const nums=w=>[...w].filter(x=>/\d/.test(x)).sort().join();
+function same(a,b){const A=words(a),B=words(b);if(nums(A)!==nums(B))return false;
+  const n=[...A].filter(x=>B.has(x)).length;return n/(A.size+B.size-n||1)>=.75}
+const urlKey=u=>String(u).replace(/^https?:\/\/(www\.)?/,'').split(/[?#]/)[0];
+async function importNews(){
+  if(!isAdmin()||impBusy||busy)return;
+  impBusy=true;impAt=Date.now();try{localStorage.setItem(LASTK,impAt)}catch(e){}
+  const show=t=>{impNote=t;const s=document.querySelector('#news .nw-imp');if(s)s.textContent=t};
+  show('தளங்களிலிருந்து செய்திகள் பெறப்படுகின்றன…');
+  const got=await Promise.allSettled(SRC.map(u=>siteItems(u).catch(()=>gnews('site:'+new URL(u).hostname.replace('www.',''))))),failed=SRC.filter((s,i)=>got[i].status!=='fulfilled').map(s=>new URL(s).hostname);
+  try{if(REMOTE&&!dirty)await pull()}catch(e){}
+  const seen=Array.isArray(db.folders[SEEN])?db.folders[SEEN].slice():[],list=posts(),since=Date.now()-3*864e5;
+  let added=0;
+  got.forEach((g,i)=>{if(g.status!=='fulfilled')return;
+    for(const it of g.value){
+      const title=plain(it.title),url=web(it.url);
+      if(!title||!url||!(Date.parse(it.date)>=since)||seen.some(s=>s===urlKey(url)||same(s,title))||list.some(p=>same(p.title,title)))continue;
+      const doc=new DOMParser().parseFromString(it.html,'text/html');
+      const gov=[...new Set([...doc.querySelectorAll('a[href]')].map(a=>web(a.getAttribute('href'))).filter(u=>u&&/\.(gov|nic)\.in$/.test(new URL(u).hostname)))].slice(0,3);
+      list.push({id:Date.now()+added,title,cat:cats()[0],date:String(it.date).slice(0,10),
+        text:gov.length?'அரசு அறிவிப்பு: '+gov.join(' '):'',src:url,links:'',files:[]});
+      seen.push(urlKey(url),title);added++}});
+  if(added){db.folders[SEEN]=seen.slice(-1200);put(list)}
+  impBusy=false;
+  show((added?added+' புதிய செய்திகள் பதிவிடப்பட்டன.':'புதிய செய்திகள் இல்லை.')+(failed.length?' பெற முடியாத தளங்கள்: '+failed.join(', '):''));
+  if(added&&!draft.title&&!draft.text)mount()}
+function impBar(){const row=el('div','','nw-row');const s=el('span',impNote,'nw-imp');s.setAttribute('role','status');
+  row.append(btn('🔄 கல்வித் தளங்களின் புதிய செய்திகளைப் பெறு',importNews,'nw-main'),s);return row}
+setInterval(()=>{if(isAdmin()&&Date.now()-impAt>3e5)importNews()},5000);
 function mount(){
  const s=document.getElementById('news');if(!s)return;
- s.textContent='';
+ s.textContent='';if(isAdmin())s.append(impBar());
  const list=el('div'),search=el('input'),bar=el('div','','nw-row');
  search.type='search';search.placeholder='செய்திகளைத் தேடுங்கள்';search.value=query;
  search.oninput=()=>{query=search.value;showAll=false;drawList(list)};
