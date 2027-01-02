@@ -42,6 +42,9 @@ jobs:
           })().catch(e => { console.error(e); process.exit(1); });
           JS
           node /tmp/make.js
+      - name: PDF text tool
+        continue-on-error: true
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Government notifications to gov.json
         continue-on-error: true
         run: |
@@ -64,6 +67,21 @@ jobs:
               } catch (e) { console.log('Failed: ' + page + ' ' + e.message); }
             }
             if (first) found.forEach((x, i) => { if (i >= 5) x.date = '2000-01-01'; });
+            const hashes = new Set(old.map(x => x.hash).filter(Boolean));
+            for (const x of found) {
+              if (x.date !== today) continue;
+              try {
+                const buf = Buffer.from(await (await fetch(x.url)).arrayBuffer());
+                x.hash = require('crypto').createHash('sha256').update(buf).digest('hex');
+                if (hashes.has(x.hash)) x.date = '2000-01-01';   // same file under a new link
+                hashes.add(x.hash);
+                fs.writeFileSync('/tmp/d.pdf', buf);
+                const t = require('child_process').execFileSync('pdftotext', ['-l', '2', '/tmp/d.pdf', '-']).toString().replace(/\s+/g, ' ').trim();
+                const tamil = (t.match(/[\u0B80-\u0BFF]/g) || []).length;
+                // skip scans and old non-Unicode fonts, which extract as junk
+                if (t.length > 100 && (tamil > t.length * 0.4 || /\b(the|examination|school)\b/i.test(t))) x.text = t.slice(0, 700) + (t.length > 700 ? '…' : '');
+              } catch (e) { console.log('Could not read ' + x.url); }
+            }
             console.log('New documents: ' + found.length);
             if (found.length) fs.writeFileSync('gov.json', JSON.stringify([...found, ...old].slice(0, 500), null, 1));
           })();
