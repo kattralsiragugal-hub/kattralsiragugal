@@ -6185,10 +6185,17 @@ async function upload(files){
 async function publish(){
  if(!isAdmin()||busy)return;
  const t=draft.title.trim();if(!t)return say('தலைப்பை எழுதுங்கள்.');
+ if(!draft.id){
+  if(!draft.text.trim())return say('செய்தி வாசகத்தை எழுதுங்கள்.');
+  if(!draft.files.length&&!draft.links.trim())return say('இணைப்புக் கோப்பு அல்லது ஆவண இணைப்பைச் சேருங்கள்.');
+  if(!EDU.test(t+' '+draft.text)&&!confirm('இது கல்வி சார்ந்த செய்தியாகத் தெரியவில்லை. கல்விச் செய்தி என்றால் மட்டும் OK அழுத்தவும்.'))return;
+ }
  busy=true;say('சேமிக்கப்படுகிறது…');
  try{if(REMOTE&&!dirty)await pull()}catch(e){}
  const old=posts().find(p=>p.id===draft.id);
  const post={id:draft.id||Date.now(),title:t,cat:draft.cat,date:draft.date||today(),text:draft.text.trim(),links:draft.links.trim(),files:draft.files};
+ const dup=old?null:dupOf(post,posts());
+ if(dup&&!confirm('இது முன்பே பதிவானதாகத் தெரிகிறது ('+dup.why+' ஒத்துள்ளது):\n"'+dup.p.title+'"\n\nஇருந்தாலும் மீண்டும் பதிவிடவா?')){busy=false;note='மீண்டும் பதிவிடப்படவில்லை.';mount();return}
  window.ksSaveErr='';put(posts().filter(p=>p.id!==post.id).concat(post));
  if(old)drop((old.files||[]).filter(f=>!post.files.some(x=>x.d===f.d)));
  busy=false;if(cat)cat=post.cat;query='';draft=blank();note='பதிவிடப்பட்டது. சில விநாடிகளில் அனைவருக்கும் தெரியும்.';mount();
@@ -6241,6 +6248,19 @@ function same(a,b){const A=words(a),B=words(b);if(nums(A)!==nums(B))return false
   const n=[...A].filter(x=>B.has(x)).length;return n/(A.size+B.size-n||1)>=.75}
 const urlKey=u=>String(u).replace(/^https?:\/\/(www\.)?/,'').split(/[?#]/)[0];
 const DK='__newsdraft';
+const EDU=/கல்வி|பள்ளி|ஆசிரிய|மாணவ|மாணவி|தேர்வ|கல்லூரி|பல்கலை|வகுப்பு|பாடத்|வினாத்தாள்|கலந்தாய்வு|school|teacher|student|exam|educat|college|universit|syllabus|scholarship|\b(SSLC|HSE|TET|TRB|TNPSC|NEET|NMMS|EMIS|DSE|DEE|SCERT|CEO|DEO|BEO)\b/i;
+/* முன்பே பதிவானதா? தலைப்பு, வாசகம், இணைப்பு, கோப்பு ஆகியவற்றை ஒப்பிடும் */
+const linkSet=p=>String((p.links||'')+' '+(p.text||'')).match(/https?:\/\/\S+\.pdf\S*/gi)||[];
+function dupOf(n,list){
+  for(const p of list){
+    if(p.id&&p.id===n.id)continue;
+    let why='';const L=linkSet(p),t=String(n.text||'').trim();
+    if(same(p.title,n.title))why='தலைப்பு';
+    else if(t.length>60&&same(String(p.text||''),t))why='செய்தி வாசகம்';
+    else if(linkSet(n).some(u=>L.includes(u)))why='இணைப்பு ஆவணம்';
+    else if((n.files||[]).some(f=>(p.files||[]).some(g=>(f.d&&f.d===g.d)||(f.n&&f.n===g.n))))why='கோப்பு';
+    if(why)return{p,why}}
+  return null}
 function drafts(){return(db.folders[DK]||[]).map(x=>{try{return JSON.parse(x)}catch(e){return null}}).filter(Boolean)}
 function draftBox(){
   const box=el('div');box.style.width='100%';
@@ -6266,13 +6286,17 @@ async function importNews(){
       if(!title||!url||!(Date.parse(it.date)>=since)||seen.some(s=>s===urlKey(url)||same(s,title))||list.some(p=>same(p.title,title)))continue;
       const doc=new DOMParser().parseFromString(it.html,'text/html');
       const gov=[...new Set([...doc.querySelectorAll('a[href]')].map(a=>web(a.getAttribute('href'))).filter(u=>u&&/\.(gov|nic)\.in$/.test(new URL(u).hostname)))].slice(0,3);
-      if(D.some(p=>same(p.title,title)))continue;
+      if(!EDU.test(title)||D.some(p=>same(p.title,title)))continue;
       D.unshift({title,date:String(it.date).slice(0,10),gov:gov.join('\n'),src:url});
       seen.push(urlKey(url),title);added++}});
   /* அரசு அறிவிப்புகள்: ஆவணத்துடன் நேரடியாகப் பதிவு (gov.json) */
     const gj=await fetch('gov.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[]);
-    for(const g of gj){if(!(Date.parse(g.date)>=since)||seen.includes(g.url)||list.some(p=>p.links===g.url))continue;
-      list.push({id:Date.now()+added,title:g.title,cat:cats()[0],date:g.date,text:'அரசு அறிவிப்பு – ஆவணம் இணைப்பில்.',links:g.url,files:[]});seen.push(g.url);added++}
+    for(const g of gj){if(!(Date.parse(g.date)>=since)||seen.includes(g.url)||(g.hash&&seen.includes('h:'+g.hash))||list.some(p=>linkSet(p).includes(g.url)))continue;
+      if(!EDU.test(g.title+' '+(g.text||'')))continue;
+      if(!g.text){if(!D.some(d=>d.src===g.url))D.unshift({title:g.title,date:g.date,gov:g.url,src:g.url});continue}
+      if(dupOf({title:g.title},list)){if(!D.some(d=>d.src===g.url))D.unshift({title:g.title+' (ஒத்த செய்தி உள்ளது – சரிபார்க்க)',date:g.date,gov:g.url,src:g.url});continue}
+      if(g.hash)seen.push('h:'+g.hash);
+      list.push({id:Date.now()+added,title:g.title,cat:cats()[0],date:g.date,text:g.text,links:g.url,files:[]});seen.push(g.url);added++}
     db.folders[DK]=D.slice(0,60).map(x=>JSON.stringify(x));
     if(added){db.folders[SEEN]=seen.slice(-1200);put(list)}
   impBusy=false;
