@@ -6240,7 +6240,18 @@ const nums=w=>[...w].filter(x=>/\d/.test(x)).sort().join();
 function same(a,b){const A=words(a),B=words(b);if(nums(A)!==nums(B))return false;
   const n=[...A].filter(x=>B.has(x)).length;return n/(A.size+B.size-n||1)>=.75}
 const urlKey=u=>String(u).replace(/^https?:\/\/(www\.)?/,'').split(/[?#]/)[0];
+const DK='__newsdraft';
+function drafts(){return(db.folders[DK]||[]).map(x=>{try{return JSON.parse(x)}catch(e){return null}}).filter(Boolean)}
+function draftBox(){
+  const box=el('div');box.style.width='100%';
+  const done=posts(),D=drafts().filter(d=>!done.some(p=>p.title===d.title));
+  if(D.length)box.append(el('b','📝 வரைவுகள் ('+D.length+') – Admin மட்டும்'));
+  D.forEach(d=>{const r=el('p',d.title+' '),a=el('a','படிக்க');a.href=d.src;a.target='_blank';a.rel='noopener';
+    r.append(a,btn('எழுதி வெளியிடு',()=>{draft=Object.assign(blank(),{title:d.title,links:d.gov});mount();document.querySelector('#news form').scrollIntoView()}),
+      btn('நீக்கு',()=>{db.folders[DK]=drafts().filter(x=>x.src!==d.src).map(x=>JSON.stringify(x));save();mount()}));box.append(r)});
+  return box}
 async function importNews(){
+  const D=drafts();
   if(!isAdmin()||impBusy||busy)return;
   impBusy=true;impAt=Date.now();try{localStorage.setItem(LASTK,impAt)}catch(e){}
   const show=t=>{impNote=t;const s=document.querySelector('#news .nw-imp');if(s)s.textContent=t};
@@ -6255,15 +6266,20 @@ async function importNews(){
       if(!title||!url||!(Date.parse(it.date)>=since)||seen.some(s=>s===urlKey(url)||same(s,title))||list.some(p=>same(p.title,title)))continue;
       const doc=new DOMParser().parseFromString(it.html,'text/html');
       const gov=[...new Set([...doc.querySelectorAll('a[href]')].map(a=>web(a.getAttribute('href'))).filter(u=>u&&/\.(gov|nic)\.in$/.test(new URL(u).hostname)))].slice(0,3);
-      list.push({id:Date.now()+added,title,cat:cats()[0],date:String(it.date).slice(0,10),
-        text:gov.length?'அரசு அறிவிப்பு: '+gov.join(' '):'',src:url,links:'',files:[]});
+      if(D.some(p=>same(p.title,title)))continue;
+      D.unshift({title,date:String(it.date).slice(0,10),gov:gov.join('\n'),src:url});
       seen.push(urlKey(url),title);added++}});
-  if(added){db.folders[SEEN]=seen.slice(-1200);put(list)}
+  /* அரசு அறிவிப்புகள்: ஆவணத்துடன் நேரடியாகப் பதிவு (gov.json) */
+    const gj=await fetch('gov.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+    for(const g of gj){if(!(Date.parse(g.date)>=since)||seen.includes(g.url)||list.some(p=>p.links===g.url))continue;
+      list.push({id:Date.now()+added,title:g.title,cat:cats()[0],date:g.date,text:'அரசு அறிவிப்பு – ஆவணம் இணைப்பில்.',links:g.url,files:[]});seen.push(g.url);added++}
+    db.folders[DK]=D.slice(0,60).map(x=>JSON.stringify(x));
+    if(added){db.folders[SEEN]=seen.slice(-1200);put(list)}
   impBusy=false;
   show((added?added+' புதிய செய்திகள் பதிவிடப்பட்டன.':'புதிய செய்திகள் இல்லை.')+(failed.length?' பெற முடியாத தளங்கள்: '+failed.join(', '):''));
   if(added&&!draft.title&&!draft.text)mount()}
 function impBar(){const row=el('div','','nw-row');const s=el('span',impNote,'nw-imp');s.setAttribute('role','status');
-  row.append(btn('🔄 கல்வித் தளங்களின் புதிய செய்திகளைப் பெறு',importNews,'nw-main'),s);return row}
+  row.append(btn('🔄 கல்வித் தளங்களின் புதிய செய்திகளைப் பெறு',importNews,'nw-main'),s,draftBox());return row}
 setInterval(()=>{if(isAdmin()&&Date.now()-impAt>3e5)importNews()},5000);
 function mount(){
  const s=document.getElementById('news');if(!s)return;
