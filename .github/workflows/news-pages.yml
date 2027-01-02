@@ -1,0 +1,55 @@
+name: News pages
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make n/ID.html
+        run: |
+          cat > /tmp/make.js <<'JS'
+          const fs = require('fs');
+          const API = 'https://script.google.com/macros/s/AKfycbyqrAT8LhsjmJ7Eic3EgV31bEEhpMXH-9SQlgFCEicgwb_x-2zudsUadKjq4uevMEBlIA/exec';
+          const SITE = 'https://www.kattralsiragugal.co.in/';
+          const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+          const find = o => !o || typeof o !== 'object' ? null : Array.isArray(o.__news) ? o.__news : Object.values(o).map(find).find(Boolean);
+          (async () => {
+            const list = find(await (await fetch(API)).json());
+            if (!list || !list.length) throw new Error('No news found');
+            fs.mkdirSync('n', { recursive: true });
+            const keep = new Set();
+            for (const s of list) {
+              let p; try { p = JSON.parse(s); } catch { continue; }
+              if (!/^\d+$/.test(String(p.id))) continue;
+              const title = esc(p.title), url = SITE + 'n/' + p.id + '.html';
+              const desc = esc(String(p.text || p.title).slice(0, 200));
+              keep.add(p.id + '.html');
+              fs.writeFileSync('n/' + p.id + '.html', `<!doctype html><html lang="ta"><head><meta charset="utf-8">
+          <!-- ks-news-page --><title>${title}</title>
+          <meta property="og:type" content="article"><meta property="og:title" content="${title}">
+          <meta property="og:description" content="${desc}"><meta property="og:url" content="${url}">
+          <script>location.replace('../?news=${p.id}')</script></head>
+          <body><a href="../?news=${p.id}">${title}</a></body></html>`);
+            }
+            for (const f of fs.readdirSync('n'))
+              if (/^\d+\.html$/.test(f) && !keep.has(f) && fs.readFileSync('n/' + f, 'utf8').includes('ks-news-page')) fs.unlinkSync('n/' + f);
+          })().catch(e => { console.error(e); process.exit(1); });
+          JS
+          node /tmp/make.js
+      - name: Commit and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A n
+          git diff --cached --quiet && exit 0
+          git commit -m "Update news pages"
+          git push
+          gh api -X POST repos/$GITHUB_REPOSITORY/pages/builds
