@@ -1,101 +1,29 @@
-name: News pages
+name: News preview pages
 on:
+  workflow_dispatch:
   schedule:
     - cron: '*/15 * * * *'
-  workflow_dispatch:
 permissions:
   contents: write
   pages: write
+concurrency:
+  group: news-preview
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Make n/ID.html
-        run: |
-          cat > /tmp/make.js <<'JS'
-          const fs = require('fs');
-          const API = 'https://script.google.com/macros/s/AKfycbyqrAT8LhsjmJ7Eic3EgV31bEEhpMXH-9SQlgFCEicgwb_x-2zudsUadKjq4uevMEBlIA/exec';
-          const SITE = 'https://www.kattralsiragugal.co.in/';
-          const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-          const find = o => !o || typeof o !== 'object' ? null : Array.isArray(o.__news) ? o.__news : Object.values(o).map(find).find(Boolean);
-          (async () => {
-            const list = find(await (await fetch(API)).json());
-            if (!list || !list.length) throw new Error('No news found');
-            fs.mkdirSync('n', { recursive: true });
-            const keep = new Set();
-            for (const s of list) {
-              let p; try { p = JSON.parse(s); } catch { continue; }
-              if (!/^\d+$/.test(String(p.id))) continue;
-              const title = esc(p.title), url = SITE + 'n/' + p.id + '.html';
-              const desc = esc(String(p.text || p.title).slice(0, 200));
-              keep.add(p.id + '.html');
-              fs.writeFileSync('n/' + p.id + '.html', `<!doctype html><html lang="ta"><head><meta charset="utf-8">
-          <!-- ks-news-page --><title>${title}</title>
-          <meta property="og:type" content="article"><meta property="og:title" content="${title}">
-          <meta property="og:description" content="${desc}"><meta property="og:url" content="${url}">
-          <script>location.replace('../?news=${p.id}')</script></head>
-          <body><a href="../?news=${p.id}">${title}</a></body></html>`);
-            }
-            for (const f of fs.readdirSync('n'))
-              if (/^\d+\.html$/.test(f) && !keep.has(f) && fs.readFileSync('n/' + f, 'utf8').includes('ks-news-page')) fs.unlinkSync('n/' + f);
-          })().catch(e => { console.error(e); process.exit(1); });
-          JS
-          node /tmp/make.js
-      - name: PDF text tool
-        continue-on-error: true
-        run: sudo apt-get update && sudo apt-get install -y poppler-utils
-      - name: Government notifications to gov.json
-        continue-on-error: true
-        run: |
-          cat > /tmp/gov.js <<'JS'
-          const fs = require('fs');
-          const PAGES = ['https://dge.tn.gov.in/'];   // more official pages can be added here
-          const today = new Date().toISOString().slice(0, 10);
-          (async () => {
-            const first = !fs.existsSync('gov.json');
-            const old = first ? [] : JSON.parse(fs.readFileSync('gov.json', 'utf8'));
-            const found = [];
-            for (const page of PAGES) {
-              try {
-                const html = await (await fetch(page)).text();
-                for (const m of html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+\.pdf)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-                  const url = new URL(m[1], page).href;
-                  const title = m[2].replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-                  if (title.length > 12 && ![...old, ...found].some(x => x.url === url)) found.push({ title, url, date: today });
-                }
-              } catch (e) { console.log('Failed: ' + page + ' ' + e.message); }
-            }
-            if (first) found.forEach((x, i) => { if (i >= 5) x.date = '2000-01-01'; });
-            const hashes = new Set(old.map(x => x.hash).filter(Boolean));
-            for (const x of found) {
-              if (x.date !== today) continue;
-              try {
-                const buf = Buffer.from(await (await fetch(x.url)).arrayBuffer());
-                x.hash = require('crypto').createHash('sha256').update(buf).digest('hex');
-                if (hashes.has(x.hash)) x.date = '2000-01-01';   // same file under a new link
-                hashes.add(x.hash);
-                fs.writeFileSync('/tmp/d.pdf', buf);
-                const t = require('child_process').execFileSync('pdftotext', ['-l', '2', '/tmp/d.pdf', '-']).toString().replace(/\s+/g, ' ').trim();
-                const tamil = (t.match(/[\u0B80-\u0BFF]/g) || []).length;
-                // skip scans and old non-Unicode fonts, which extract as junk
-                if (t.length > 100 && (tamil > t.length * 0.4 || /\b(the|examination|school)\b/i.test(t))) x.text = t.slice(0, 700) + (t.length > 700 ? '…' : '');
-              } catch (e) { console.log('Could not read ' + x.url); }
-            }
-            console.log('New documents: ' + found.length);
-            if (found.length) fs.writeFileSync('gov.json', JSON.stringify([...found, ...old].slice(0, 500), null, 1));
-          })();
-          JS
-          node /tmp/gov.js
-      - name: Commit and publish
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow==11.0.0
+      - run: python build_news.py
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add n
+          git diff --cached --quiet || (git commit -m "news preview pages" && git push)
+      - name: Publish to GitHub Pages
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          git config user.name github-actions
-          git config user.email github-actions@github.com
-          git add -A n
-          if [ -f gov.json ]; then git add gov.json; fi
-          git diff --cached --quiet && exit 0
-          git commit -m "Update news pages"
-          git push
-          gh api -X POST repos/$GITHUB_REPOSITORY/pages/builds
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
