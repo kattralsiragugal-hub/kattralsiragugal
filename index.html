@@ -6150,7 +6150,7 @@ function drawList(list){
 function drop(files){files.forEach(f=>{if(f.d&&REMOTE)api('del',{name:me.name,role:me.role,pw:me.pw,id:f.d}).catch(()=>{})})}
 function form(){
  const f=el('form','','nw-card');f.onsubmit=e=>e.preventDefault();
- f.append(el('b',draft.id?'செய்தியைத் திருத்து':'புதிய செய்தி (Admin மட்டும்)'));
+ f.append(el('b',draft.id?'செய்தியைத் திருத்து':'புதிய செய்தி (Admin மட்டும்)'));f.append(linkBox());
  const field=(tag,k,ph,extra)=>{const i=el(tag);Object.assign(i,extra||{});i.placeholder=ph||'';i.setAttribute('aria-label',ph||k);i.value=draft[k];i.oninput=()=>draft[k]=i.value;return i};
  const sel=el('select');(cats().includes(draft.cat)?cats():cats().concat(draft.cat)).forEach(c=>sel.append(el('option',c)));sel.value=draft.cat;sel.onchange=()=>draft.cat=sel.value;sel.setAttribute('aria-label','பிரிவு');
  const pick=el('input');pick.type='file';pick.multiple=true;pick.accept='image/*,video/*,application/pdf';pick.disabled=busy;
@@ -6187,10 +6187,14 @@ async function publish(){
  const t=draft.title.trim();if(!t)return say('தலைப்பை எழுதுங்கள்.');
  if(!draft.id){
   if(!draft.text.trim())return say('செய்தி வாசகத்தை எழுதுங்கள்.');
-  if(!draft.files.length&&!draft.links.trim())return say('இணைப்புக் கோப்பு அல்லது ஆவண இணைப்பைச் சேருங்கள்.');
+  if(!draft.files.length&&!draft.links.trim()&&!(draft.pending||[]).length)return say('இணைப்புக் கோப்பு அல்லது ஆவண இணைப்பைச் சேருங்கள்.');
   if(!EDU.test(t+' '+draft.text)&&!confirm('இது கல்வி சார்ந்த செய்தியாகத் தெரியவில்லை. கல்விச் செய்தி என்றால் மட்டும் OK அழுத்தவும்.'))return;
  }
- busy=true;say('சேமிக்கப்படுகிறது…');
+ if((draft.pending||[]).length){
+  const d=draft,p=d.pending.slice(),n=d.files.length;await upload(p);
+  if(d.files.length-n<p.length){d.pending=p.filter(f=>!d.files.some(x=>x.n===f.name));mount();return}
+  d.pending=[]}
+ busy=true;say('செய்தி வெளியிடப்படுகிறது…');
  try{if(REMOTE&&!dirty)await pull()}catch(e){}
  const old=posts().find(p=>p.id===draft.id);
  const post={id:draft.id||Date.now(),title:t,cat:draft.cat,date:draft.date||today(),text:draft.text.trim(),links:draft.links.trim(),files:draft.files};
@@ -6198,7 +6202,7 @@ async function publish(){
  if(dup&&!confirm('இது முன்பே பதிவானதாகத் தெரிகிறது ('+dup.why+' ஒத்துள்ளது):\n"'+dup.p.title+'"\n\nஇருந்தாலும் மீண்டும் பதிவிடவா?')){busy=false;note='மீண்டும் பதிவிடப்படவில்லை.';mount();return}
  window.ksSaveErr='';put(posts().filter(p=>p.id!==post.id).concat(post));
  if(old)drop((old.files||[]).filter(f=>!post.files.some(x=>x.d===f.d)));
- busy=false;if(cat)cat=post.cat;query='';draft=blank();note='பதிவிடப்பட்டது. சில விநாடிகளில் அனைவருக்கும் தெரியும்.';mount();
+ busy=false;if(cat)cat=post.cat;query='';draft=blank();note='கோப்புகள் சேமிக்கப்பட்டு செய்தி வெளியிடப்பட்டது. சில விநாடிகளில் அனைவருக்கும் தெரியும்.';mount();
   if(REMOTE)verifyNews(post)}
 /* சர்வரில் உண்மையிலேயே சேமிக்கப்பட்டதா என்று சரிபார்க்கும் */
 async function verifyNews(post){
@@ -6248,6 +6252,49 @@ function same(a,b){const A=words(a),B=words(b);if(nums(A)!==nums(B))return false
   const n=[...A].filter(x=>B.has(x)).length;return n/(A.size+B.size-n||1)>=.75}
 const urlKey=u=>String(u).replace(/^https?:\/\/(www\.)?/,'').split(/[?#]/)[0];
 const DK='__newsdraft';
+/* இணைப்பிலிருந்து வாசகத்தையும் PDF / படங்களையும் படிவத்தில் நிரப்புதல் (அரசுத் தளங்கள், நம் தளம்) */
+const OKHOST=/(^|\.)(gov\.in|nic\.in|kattralsiragugal\.co\.in)$/i;
+const allowed=u=>{try{return OKHOST.test(new URL(u).hostname)}catch(e){return false}};
+async function getUrl(url){
+  const r=await api('fetchurl',{name:me.name,role:me.role,pw:me.pw,url},120000);
+  if(!r.ok)throw new Error(r.err);
+  return{url:r.url,type:r.type,bytes:Uint8Array.from(atob(r.b64),c=>c.charCodeAt(0))}}
+const asFile=g=>new File([g.bytes],decodeURIComponent(new URL(g.url).pathname.split('/').pop()||'file').slice(-80),{type:g.type});
+async function fromLink(){
+  const d=draft,url=String(d.link||'').trim();
+  if(busy)return;
+  if(!allowed(url))return say('அரசுத் தளம் (.gov.in / .nic.in) அல்லது நம் தள இணைப்பை மட்டும் கொடுங்கள்.');
+  busy=true;mount();say('இணைப்பிலிருந்து எடுக்கப்படுகிறது…');
+  let files=[],msg='';
+  try{
+    const g=await getUrl(url);
+    if(/pdf|^image\//.test(g.type))files=[asFile(g)];
+    else{
+      const h=new DOMParser().parseFromString(new TextDecoder().decode(g.bytes),'text/html');
+      const box=h.querySelector('.post-body,article,main,#content,.content')||h.body;
+      box.querySelectorAll('script,style,nav,header,footer,form,noscript').forEach(x=>x.remove());
+      const links=[...new Set([...box.querySelectorAll('a[href],img[src]')].map(x=>{try{return new URL(x.getAttribute('href')||x.getAttribute('src'),g.url).href}catch(e){return''}})
+        .filter(u=>/\.(pdf|jpe?g|png)(\?|$)/i.test(u)&&allowed(u)))].slice(0,5);
+      box.querySelectorAll('br,p,div,li,tr,h1,h2,h3,h4').forEach(x=>x.append('\n'));
+      const text=box.textContent.replace(/[ \t]+/g,' ').replace(/\s*\n\s*/g,'\n').trim();
+      if(!d.text.trim())d.text=text.slice(0,5000);
+      if(!d.title.trim())d.title=(h.title||'').trim().slice(0,200);
+      for(const u of links)try{const f=await getUrl(u);if(/pdf|^image\//.test(f.type))files.push(asFile(f))}catch(e){msg=' சில கோப்புகளை எடுக்க முடியவில்லை.'}
+    }
+    d.pending=(d.pending||[]).concat(files);
+    if(!d.links.trim())d.links=url;
+    msg='எடுக்கப்பட்டது: '+files.length+' கோப்பு. சரிபார்த்துப் பதிவிடுங்கள்.'+msg;
+  }catch(e){msg='எடுக்க முடியவில்லை: '+(e.message||'இணைய இணைப்பு')}
+  busy=false;note=msg;mount();
+  if(files.length)fillFromPdf(files,d)}
+function linkBox(){
+  const box=el('div'),i=el('input');i.type='url';i.placeholder='அரசுத் தள இணைப்பை ஒட்டுங்கள்';i.value=draft.link||'';i.oninput=()=>draft.link=i.value;
+  const go=btn('🔗 வாசகம், கோப்புகளை எடு',fromLink);go.type='button';go.disabled=busy;
+  const cp=btn('📋 வாசகத்தை நகலெடு',()=>navigator.clipboard.writeText(draft.text).then(()=>say('நகலெடுக்கப்பட்டது.')));cp.type='button';
+  box.append(i,go,cp);
+  (draft.pending||[]).forEach(f=>{const r=el('p',f.name+' '),a=el('a','⬇ Download');a.href=URL.createObjectURL(f);a.download=f.name;
+    const x=btn('நீக்கு',()=>{if(busy)return;draft.pending=draft.pending.filter(y=>y!==f);mount()});x.type='button';r.append(a,x);box.append(r)});
+  return box}
 /* Admin தேர்ந்தெடுத்த PDF-இன் வாசகத்தால் காலியான விவரப் பகுதியை நிரப்பும் */
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const loadJs=src=>new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>{sc.remove();no()};document.head.append(sc)});
